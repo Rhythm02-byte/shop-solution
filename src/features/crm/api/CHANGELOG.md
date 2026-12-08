@@ -1,5 +1,12 @@
 # CRM API changelog
 
+## Unreleased
+
+- Checkout support links can open the failed-purchase form with the attempt ID
+  already filled in.
+- CRM temporarily accepts well-formed failed-purchase references from customers
+  while the Storefront lookup is pending.
+
 ## 0.6.0
 
 - The customer timeline now shows purchases alongside support questions and

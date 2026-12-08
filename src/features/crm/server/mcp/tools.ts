@@ -110,7 +110,7 @@ export function createCrmTools(headers: Headers) {
         customerId: supportExternalIdSchema,
         ticket: createSupportTicketSchema,
       }),
-      "Save a question linked to a verified existing order. ticket is {kind:'order_question',orderId,body} or {kind:'failed_purchase',attemptId,body}. Failed purchase saves remain unavailable until the owner supplies verification. Never invent references or retry an uncertain write; read existing tickets first.",
+      "Save a question linked to a verified order or a failed-purchase report with the supplied attempt reference. CRM currently records failed-purchase references without verifying them. ticket is {kind:'order_question',orderId,body} or {kind:'failed_purchase',attemptId,body}. Never invent references or retry an uncertain write; read existing tickets first.",
       false,
       ({ customerId, ticket }) =>
         createSupportTicket(requestHeaders, customerId, ticket),

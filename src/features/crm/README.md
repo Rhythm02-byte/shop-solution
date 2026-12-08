@@ -5,7 +5,8 @@
 Team CRM owns support questions/tickets, staff replies, internal customer notes,
 received-event references and customer profile content. This shared-app port
 covers the CRM contribution to exercise steps h/i and the local support screens.
-Failed-purchase m/n remains blocked by the missing purchase-attempt owner contract.
+Failed-purchase reports and replies work with customer-supplied references.
+Storefront verification of these references is pending.
 This branch is an implementation for review, not a completed shared a-o story.
 
 [Integration acceptance criteria](docs/integration-spec.md) ·
@@ -75,10 +76,22 @@ the thumbnail in Marketplace's public catalog, with a placeholder for missing
 images. Storefront PR #74 and the restored Prisma CRM models are in the shared
 base. This change adds no tables or migrations.
 
-Failed-purchase creation always returns 503 until a real owner operation can
-verify the attempt and its customer. Logistics failed delivery attempts cannot
-serve as purchase attempts. Existing positive persistence tests using owner stubs
-must not be reported as shared m/n success.
+Storefront's `/account/support?reportType=failed_purchase&attemptId=ATTEMPT_ID`
+link selects **Failed purchase** and prefills the reference. The reference stays
+in the link when the customer needs to sign in first.
+
+CRM currently saves well-formed references without checking them in Storefront.
+When the lookup is ready, restore the call in `server/support-context.ts` and
+configure `CRM_STOREFRONT_ATTEMPT_LOOKUP_URL` (the complete endpoint URL) and
+`CRM_STOREFRONT_ATTEMPT_LOOKUP_TOKEN`.
+CRM sends a server-side `GET` with `customerId`, `attemptId` and a bearer token.
+A confirmed failure returns `200` with
+`{ data: { customerId, attemptId, status: "failed" } }`. An unknown or foreign
+reference returns `404` with `{ error: { code: "ATTEMPT_NOT_FOUND" } }`.
+Missing configuration or an unavailable lookup yields `503` from CRM.
+Storefront's current simulation route creates a link but cannot verify it.
+The CRM browser suite saves a report and reads back the staff reply with the
+lookup disabled.
 
 ## MCP
 

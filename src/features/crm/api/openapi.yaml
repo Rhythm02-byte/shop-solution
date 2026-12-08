@@ -8,8 +8,8 @@ info:
   description:
     "Integration review candidate: native Better Auth, canonical customers and own-customer
     support. Custom writes require an exact same-origin Origin. CRM reads customer orders through
-    Storefront's server interface. Failed-purchase writes return 503 until a real attempt-owner operation is agreed. This
-    is not a full ERP story result."
+    Storefront's server interface. Failed-purchase reports temporarily accept customer-supplied
+    references without Storefront verification."
 servers:
   - url: /
 paths:
@@ -24,8 +24,8 @@ paths:
         customer, ticket or owner record: 404; authority unavailable: 503. Identity is never
         accepted from body fields. Customers may access only their own bound customer; staff require
         tickets:write. Order references must belong to that customer according to Storefront's
-        server interface. No agreed purchase-attempt operation exists:
-        failed_purchase currently returns 503 without creating a record."
+        server interface. For failed_purchase, CRM checks the reference format and saves the supplied
+        attemptId. Storefront verification of that reference is temporarily disabled."
       security:
         - nativeSession: []
       parameters:
@@ -1236,7 +1236,7 @@ components:
     SupportError503:
       description:
         "DEPENDENCY_UNAVAILABLE: Authentication or an owner API is unavailable, not configured
-        or timed out; purchase-attempt verification has no agreed operation."
+        or timed out."
       content:
         application/json:
           schema:

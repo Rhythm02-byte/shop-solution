@@ -486,12 +486,10 @@ test("native sessions enforce customer isolation, staff-only operations and same
   expect(await db.crmCustomerNote.count()).toBe(0);
 });
 
-test("unknown orders and unverified purchase attempts fail visibly without partial records", async ({
+test("unknown orders, foreign orders and malformed attempt references are rejected", async ({
   browser,
 }) => {
   const context = await accountContext(browser, customer);
-  const page = await context.newPage();
-  await page.goto("/account/support");
   const unknown = await context.request.post(
     `${customerPath(customer.customerId!)}/tickets`,
     {
@@ -522,22 +520,80 @@ test("unknown orders and unverified purchase attempts fail visibly without parti
       headers: origin,
       data: {
         kind: "failed_purchase",
-        attemptId: "unverified-attempt",
+        attemptId: "invalid reference",
         body: "Insufficient M1 stock",
       },
     },
   );
-  expect(failedAttempt.status()).toBe(503);
-  await page.getByLabel("Report type").selectOption("failed_purchase");
-  await page.getByLabel("Failed attempt reference").fill("unverified-attempt");
-  await page.getByLabel("Question or report").fill("Insufficient M1 stock");
-  await page.getByRole("button", { name: "Save question or report" }).click();
-  await expect(
-    page.getByRole("alert").filter({
-      hasText: "Failed-purchase verification is not available yet.",
-    }),
-  ).toBeVisible();
+  expect(failedAttempt.status()).toBe(400);
   expect(await db.crmSupportTicket.count()).toBe(0);
+});
+
+test("Storefront links prefill the report and an unverified reference can be saved and answered", async ({
+  browser,
+  request,
+}) => {
+  const buyer = await accountContext(browser, customer);
+  const demo = await buyer.request.get(
+    "/api/v1/storefront/orders/failed-attempt",
+  );
+  expect(demo.status()).toBe(200);
+  const { data } = await demo.json();
+  const { supportUrl, attemptId } = data;
+  expect(supportUrl).toBe(
+    `/account/support?reportType=failed_purchase&attemptId=${attemptId}`,
+  );
+  const anonymous = await request.get(supportUrl, { maxRedirects: 0 });
+  expect(anonymous.status()).toBe(307);
+  const login = new URL(anonymous.headers().location, baseURL);
+  expect(login.pathname).toBe("/login");
+  expect(login.searchParams.get("next")).toBe(supportUrl);
+
+  const page = await buyer.newPage();
+  await page.goto(supportUrl);
+  await expect(page.getByLabel("Report type")).toHaveValue("failed_purchase");
+  await expect(page.getByLabel("Failed attempt reference")).toHaveValue(
+    attemptId,
+  );
+  const submit = page.getByRole("button", { name: "Save question or report" });
+  const question = "The checkout was rejected";
+  await page.getByLabel("Question or report").fill(question);
+  const foreign = await buyer.request.post(
+    `${customerPath(staff.customerId!)}/tickets`,
+    {
+      headers: origin,
+      data: { kind: "failed_purchase", attemptId, body: question },
+    },
+  );
+  expect(foreign.status()).toBe(403);
+  expect(await db.crmSupportTicket.count()).toBe(0);
+
+  await submit.click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Question saved." }),
+  ).toBeVisible();
+  const saved = await db.crmSupportTicket.findFirstOrThrow();
+  expect(saved).toMatchObject({
+    customerId: customer.customerId,
+    attemptId,
+    kind: "failed_purchase",
+    orderId: null,
+    body: question,
+  });
+
+  const staffContext = await accountContext(browser, staff);
+  const reply = "We checked your failed checkout.";
+  const response = await staffContext.request.post(
+    `/api/v1/crm/tickets/${saved.id}/replies`,
+    { headers: origin, data: { body: reply } },
+  );
+  expect(response.status()).toBe(201);
+  await page.goto("/account/support");
+  await expect(
+    page
+      .getByRole("region", { name: "Customer history" })
+      .getByText(reply, { exact: true }),
+  ).toBeVisible();
 });
 
 test("missing native customer binding is explicit and never provisions a profile", async ({

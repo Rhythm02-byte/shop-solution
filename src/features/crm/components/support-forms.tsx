@@ -45,12 +45,16 @@ function FormFeedback({
 export function SupportTicketForm({
   customerId,
   orderOptions,
+  initialFailedAttempt,
 }: {
   customerId: string;
   orderOptions: SupportOrderOption[] | null;
+  initialFailedAttempt?: string;
 }) {
-  const [kind, setKind] = useState("order_question");
-  const [reference, setReference] = useState("");
+  const [kind, setKind] = useState(
+    initialFailedAttempt === undefined ? "order_question" : "failed_purchase",
+  );
+  const [reference, setReference] = useState(initialFailedAttempt ?? "");
   const [body, setBody] = useState("");
   const [state, action, pending] = useActionState(
     async (previous: SupportActionState, form: FormData) => {

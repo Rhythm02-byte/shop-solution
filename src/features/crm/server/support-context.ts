@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { listCustomerOrderSummaries } from "@/features/storefront/server";
+// import { verifyFailedPurchaseAttempt } from "./actions/verify-failed-purchase-attempt";
 import { SupportError, supportNotFound } from "./support.error";
 import {
   supportExternalIdSchema,
@@ -64,12 +65,11 @@ export async function validateSupportContext(
   input: CreateSupportTicket,
 ) {
   await confirmSupportCustomer(customerId);
-  if (input.kind === "failed_purchase")
-    throw new SupportError(
-      503,
-      "DEPENDENCY_UNAVAILABLE",
-      "Failed-purchase verification is not available yet. Please contact support with the attempt reference.",
-    );
+  if (input.kind === "failed_purchase") {
+    // Restore the lookup when Storefront can verify failed attempts.
+    // await verifyFailedPurchaseAttempt(customerId, input.attemptId);
+    return;
+  }
   const orders = await listSupportOrders(customerId);
   if (!orders.some((order) => order.orderId === input.orderId))
     supportNotFound();

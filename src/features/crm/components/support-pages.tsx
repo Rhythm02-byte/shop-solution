@@ -19,6 +19,7 @@ import {
 import { resolveCrmActor, requireCrmPermission } from "../server/support.auth";
 import { listUnansweredTickets } from "../server/actions/list-unanswered-tickets";
 import { listSupportOrders } from "../server/support-context";
+import { supportExternalIdSchema } from "../schemas/support.schema";
 import { SupportError } from "../server/support.error";
 import {
   getCrmCustomer,
@@ -323,9 +324,11 @@ async function InternalNotes({
 async function CustomerWorkspace({
   customerId,
   own,
+  initialFailedAttempt,
 }: {
   customerId: string;
   own: boolean;
+  initialFailedAttempt?: string;
 }) {
   const requestHeaders = new Headers(await headers());
   const actor = await resolveCrmActor(requestHeaders);
@@ -418,8 +421,10 @@ async function CustomerWorkspace({
             <Card>
               <CardContent className="pt-6">
                 <SupportTicketForm
+                  key={initialFailedAttempt}
                   customerId={customerId}
                   orderOptions={orderOptions}
+                  initialFailedAttempt={initialFailedAttempt}
                 />
               </CardContent>
             </Card>
@@ -464,12 +469,31 @@ export async function CrmCustomerWorkspace({
   return <PageFrame>{workspace}</PageFrame>;
 }
 
-export async function OwnSupportWorkspace() {
+export async function OwnSupportWorkspace({
+  reportType,
+  attemptId,
+}: {
+  reportType?: string | string[];
+  attemptId?: string | string[];
+} = {}) {
+  const attempt = supportExternalIdSchema.safeParse(attemptId);
+  const failedPurchase =
+    reportType === "failed_purchase" ||
+    (reportType === undefined && attempt.success);
+  const initialFailedAttempt = failedPurchase
+    ? (attempt.data ?? "")
+    : undefined;
+  let returnPath = "/account/support";
+  if (failedPurchase) {
+    const query = new URLSearchParams({ reportType: "failed_purchase" });
+    if (attempt.success) query.set("attemptId", attempt.data);
+    returnPath += `?${query}`;
+  }
   let actor;
   try {
     actor = await resolveCrmActor(new Headers(await headers()));
   } catch (error) {
-    return <PageFrame>{pageFailure(error, "/account/support")}</PageFrame>;
+    return <PageFrame>{pageFailure(error, returnPath)}</PageFrame>;
   }
   if (!actor.customerId) {
     return (
@@ -487,9 +511,10 @@ export async function OwnSupportWorkspace() {
     workspace = await CustomerWorkspace({
       customerId: actor.customerId,
       own: true,
+      initialFailedAttempt,
     });
   } catch (error) {
-    workspace = pageFailure(error, "/account/support");
+    workspace = pageFailure(error, returnPath);
   }
   return <PageFrame>{workspace}</PageFrame>;
 }
