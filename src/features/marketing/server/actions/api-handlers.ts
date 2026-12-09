@@ -10,7 +10,7 @@ import {
 } from "../../schemas/promotion.schema";
 import { validateRequestSchema } from "../../schemas/validate.schema";
 import { fail, invalidInput, ok, readJsonBody } from "../../utils/http";
-import { checkMarketingManager } from "../session";
+import { checkMarketingManager, type MarketingPermission } from "../session";
 import {
   createPromotion,
   deactivatePromotion,
@@ -34,8 +34,8 @@ type IdContext = { params: Promise<{ id: string }> };
 
 const AUTH_ERRORS = {
   401: () => fail(401, "unauthorized", "Login required."),
-  403: () =>
-    fail(403, "forbidden", "You need the marketing_manager permission."),
+  403: (permission: MarketingPermission) =>
+    fail(403, "forbidden", `You need the ${permission} permission.`),
   503: () =>
     fail(
       503,
@@ -46,10 +46,11 @@ const AUTH_ERRORS = {
 
 export async function asManager(
   request: Request,
+  permission: MarketingPermission,
   handle: () => Promise<Response>,
 ) {
-  const access = await checkMarketingManager(request);
-  if (!access.ok) return AUTH_ERRORS[access.status]();
+  const access = await checkMarketingManager(request.headers, permission);
+  if (!access.ok) return AUTH_ERRORS[access.status](permission);
   try {
     return await handle();
   } catch (error) {
@@ -70,7 +71,7 @@ const invalidId = () =>
 
 // POST /promotions
 export function createPromotionHandler(request: Request) {
-  return asManager(request, async () => {
+  return asManager(request, "promotions:write", async () => {
     const input = promotionCreateSchema.safeParse(await readJsonBody(request));
     if (!input.success) return invalidInput(input.error);
     return ok(await createPromotion(input.data), 201);
@@ -79,7 +80,7 @@ export function createPromotionHandler(request: Request) {
 
 // GET /promotions
 export function listPromotionsHandler(request: Request) {
-  return asManager(request, async () => {
+  return asManager(request, "promotions:read", async () => {
     const input = promotionFilterSchema.safeParse(
       Object.fromEntries(new URL(request.url).searchParams),
     );
@@ -90,7 +91,7 @@ export function listPromotionsHandler(request: Request) {
 
 // GET /promotions/{id}
 export function getPromotionHandler(request: Request, context: IdContext) {
-  return asManager(request, async () => {
+  return asManager(request, "promotions:read", async () => {
     const id = await promotionId(context);
     return id ? ok(await getPromotion(id)) : invalidId();
   });
@@ -98,7 +99,7 @@ export function getPromotionHandler(request: Request, context: IdContext) {
 
 // PATCH /promotions/{id}
 export function updatePromotionHandler(request: Request, context: IdContext) {
-  return asManager(request, async () => {
+  return asManager(request, "promotions:write", async () => {
     const id = await promotionId(context);
     if (!id) return invalidId();
     const input = promotionUpdateSchema.safeParse(await readJsonBody(request));
@@ -112,7 +113,7 @@ export function deactivatePromotionHandler(
   request: Request,
   context: IdContext,
 ) {
-  return asManager(request, async () => {
+  return asManager(request, "promotions:write", async () => {
     const id = await promotionId(context);
     return id ? ok(await deactivatePromotion(id)) : invalidId();
   });

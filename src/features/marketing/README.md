@@ -11,15 +11,14 @@ with double opt-in.
 Next, once agreed with Storefront and Accounting: how checkout stores the applied discount with the order and how the
 invoice reads it. Discount-code management, campaigns and the subscriber back office come in later PRs.
 
-Depends on the shared catalog (the products and categories a promotion targets) and on Admin & Identity (login and the
-`marketing_manager` permission).
+Depends on the shared catalog (the products and categories a promotion targets) and on Admin & Identity (the shared
+login and the `promotions:read` / `promotions:write` permissions).
 
 ## Run locally
 
 1. `pnpm install`, then `pnpm db:deploy` against a disposable local database ([prisma/README.md](../../../prisma/README.md)).
 2. Set the Marketing variables from `.env.example`:
    - `MARKETING_AUTH_MODE`: `identity` (default) or `local`;
-   - `MARKETING_MANAGER_PERMISSION` (default `marketing_manager`);
    - `MARKETING_MANAGER_EMAILS` (local mode only);
    - `MARKETING_RESET_ENABLED`, `MARKETING_RESET_TOKEN` (local test setup only; reset is always off in a production
      build).
@@ -29,9 +28,10 @@ A promotion can only target products that exist in the shared `product` table.
 
 ### Authorization
 
-- `identity`: the shared Admin & Identity login. Marketing calls
-  `checkIdentityPermission(request, MARKETING_MANAGER_PERMISSION)`. The permission name still needs confirming with
-  Admin & Identity.
+- `identity` (default): the shared shop login. Marketing calls Admin & Identity's
+  `checkShopPermission(headers, permission)`: reading (promotion list and detail, the screen, the outbox) needs
+  `promotions:read`; creating, changing and deactivating, and the MCP endpoint, need `promotions:write`. The roles
+  `marketing_manager` and `marketing_staff` have both; an admin grants them on `/admin/users`.
 - `local`: a Better Auth session in this app whose email is in `MARKETING_MANAGER_EMAILS`, for local runs and tests.
 
 The check runs on the server for every back-office request and for the screen.

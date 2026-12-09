@@ -26,9 +26,9 @@ export async function listOutboxEmails({ limit }: OutboxQuery) {
   }));
 }
 
-// GET /newsletter/outbox (marketing manager)
+// GET /newsletter/outbox (promotions:read: Marketing has no separate newsletter permission yet)
 export function listOutboxEmailsHandler(request: Request) {
-  return asManager(request, async () => {
+  return asManager(request, "promotions:read", async () => {
     const input = outboxQuerySchema.safeParse(
       Object.fromEntries(new URL(request.url).searchParams),
     );

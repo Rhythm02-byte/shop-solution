@@ -152,7 +152,7 @@ paths:
     post:
       operationId: createPromotion
       summary: Create an automatic promotion (back office)
-      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       requestBody:
         required: true
         content:
@@ -177,7 +177,7 @@ paths:
     get:
       operationId: listPromotions
       summary: List promotions, newest first (back office)
-      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       parameters:
         - {
             name: active,
@@ -211,7 +211,7 @@ paths:
     get:
       operationId: getPromotion
       summary: Get a promotion (back office)
-      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       responses:
         "200":
           description: Promotion
@@ -233,7 +233,7 @@ paths:
     patch:
       operationId: updatePromotion
       summary: Update a promotion (back office)
-      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       requestBody:
         required: true
         content:
@@ -265,7 +265,7 @@ paths:
     post:
       operationId: deactivatePromotion
       summary: Deactivate a promotion (idempotent; promotions are never deleted)
-      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       responses:
         "200":
           description: Promotion with active false, including repeated calls
@@ -368,7 +368,7 @@ paths:
       operationId: listOutboxEmails
       summary: Emails Marketing has stored instead of sending (marketing manager)
       description: Newest first. Used in the back office and in demos to open a confirm link.
-      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       parameters:
         - {
             name: limit,
@@ -438,13 +438,14 @@ paths:
 
 components:
   securitySchemes:
-    IdentitySession:
+    ShopSession:
       type: apiKey
       in: cookie
-      name: erp_access_token
+      name: better-auth.session_token
       description: |
-        Default (MARKETING_AUTH_MODE=identity). The shared Admin & Identity login; Marketing asks
-        Identity whether the user has the `marketing_manager` permission.
+        Default (MARKETING_AUTH_MODE=identity). The shared shop login. Admin & Identity checks the
+        user's permission: `promotions:read` for reads (GET), `promotions:write` for changes. The
+        roles marketing_manager and marketing_staff have both.
     LocalSession:
       type: apiKey
       in: cookie

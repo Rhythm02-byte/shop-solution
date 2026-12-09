@@ -36,12 +36,15 @@ const mcp = createMcpHandler(
 );
 
 export async function marketingMcpHandler(request: Request) {
-  const access = await checkMarketingManager(request);
+  const access = await checkMarketingManager(
+    request.headers,
+    "promotions:write",
+  );
   if (!access.ok) {
     return access.status === 401
       ? fail(401, "unauthorized", "Login required.")
       : access.status === 403
-        ? fail(403, "forbidden", "You need the marketing_manager permission.")
+        ? fail(403, "forbidden", "You need the promotions:write permission.")
         : fail(
             503,
             "identity_unavailable",

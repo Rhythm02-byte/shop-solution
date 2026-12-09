@@ -13,6 +13,14 @@ Ported from the team repository (MAR-10), adapted to the shared app.
 - Marketing manager: `GET /newsletter/outbox`.
 - `POST /reset` also deletes newsletter subscribers and outbox emails and reports their counts.
 
+### Back-office login
+
+- The default mode (`MARKETING_AUTH_MODE=identity`) now uses the shared shop login (Admin & Identity's
+  `checkShopPermission`, Better Auth session cookie) instead of the separate Identity service (`erp_access_token`).
+- Reads need `promotions:read`, changes need `promotions:write` (migration `20261202120000_admin_identity_marketing_promotions`,
+  roles `marketing_manager` and `marketing_staff`). A 403 names the missing permission.
+- `MARKETING_MANAGER_PERMISSION` is removed. The security scheme `IdentitySession` is now `ShopSession`.
+
 ### Compared with the team repository
 
 - The subscribe body has only `email`. A signed-in customer is taken from the session; `customerId` in the body is

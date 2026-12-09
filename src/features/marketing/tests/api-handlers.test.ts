@@ -157,6 +157,52 @@ describe("back-office promotions", () => {
     },
   );
 
+  it("reading needs promotions:read, changing needs promotions:write", async () => {
+    vi.mocked(db.promotion.findMany).mockResolvedValue([]);
+    vi.mocked(db.promotion.findFirst).mockResolvedValue(record);
+    vi.mocked(db.promotion.create).mockResolvedValue(record);
+    vi.mocked(db.promotion.update).mockResolvedValue(record);
+    const permissionFor = async (call: () => Promise<Response>) => {
+      vi.mocked(checkMarketingManager).mockClear();
+      await call();
+      return vi.mocked(checkMarketingManager).mock.calls[0][1];
+    };
+    expect(
+      await permissionFor(() =>
+        listPromotionsHandler(req("GET", "/promotions")),
+      ),
+    ).toBe("promotions:read");
+    expect(
+      await permissionFor(() =>
+        getPromotionHandler(req("GET", `/promotions/${ID}`), ctx()),
+      ),
+    ).toBe("promotions:read");
+    expect(
+      await permissionFor(() =>
+        createPromotionHandler(req("POST", "/promotions", body)),
+      ),
+    ).toBe("promotions:write");
+    expect(
+      await permissionFor(() =>
+        deactivatePromotionHandler(
+          req("POST", `/promotions/${ID}/deactivate`),
+          ctx(),
+        ),
+      ),
+    ).toBe("promotions:write");
+  });
+
+  it("names the missing permission in a 403", async () => {
+    vi.mocked(checkMarketingManager).mockResolvedValue({
+      ok: false,
+      status: 403,
+    });
+    const { body: res } = await json(
+      await listPromotionsHandler(req("GET", "/promotions")),
+    );
+    expect(res.error.message).toBe("You need the promotions:read permission.");
+  });
+
   it("rejects a missing field with 400 and the field name", async () => {
     const { status, body: res } = await json(
       await createPromotionHandler(
