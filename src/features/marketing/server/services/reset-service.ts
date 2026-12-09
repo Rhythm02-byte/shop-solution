@@ -10,8 +10,8 @@ import { db } from "@/server/db";
  * Local test setup only: it is never available in a production build (`next build` / `next start`, so
  * also any shared deployment), and in development only with MARKETING_RESET_ENABLED=true.
  *
- * The tables are shared, so reset only touches what Marketing owns: promotions, their scope rows and
- * discount codes. A promotion or code that an order already used stays, because checkout's
+ * The tables are shared, so reset only touches what Marketing owns: promotions, their scope rows,
+ * discount codes, newsletter subscribers and the outbox. A promotion or code that an order already used stays, because checkout's
  * `order_discount` rows point at it (and invoices depend on them); it is deactivated instead, so it no
  * longer applies. Orders, catalog and other teams' data are never touched.
  */
@@ -38,7 +38,16 @@ export function isResetAuthorized(request: Request) {
 
 export async function resetMarketingData() {
   const unused = { applications: { none: {} } };
-  const [codes, promotions, keptCodes, keptPromotions] = await db.$transaction([
+  const [
+    outboxEmails,
+    subscribers,
+    codes,
+    promotions,
+    keptCodes,
+    keptPromotions,
+  ] = await db.$transaction([
+    db.marketingOutboxEmail.deleteMany(),
+    db.newsletterSubscriber.deleteMany(),
     db.discountCode.deleteMany({ where: unused }),
     // Scope rows (promotion_product / promotion_category) go with their promotion (cascade).
     db.promotion.deleteMany({ where: { ...unused, codes: { none: {} } } }),
@@ -49,6 +58,8 @@ export async function resetMarketingData() {
     deleted: {
       promotions: promotions.count,
       discountCodes: codes.count,
+      newsletterSubscribers: subscribers.count,
+      outboxEmails: outboxEmails.count,
     },
     // Used by an order, so kept for the invoice but switched off.
     deactivated: {

@@ -186,6 +186,7 @@ model Customer {
   contacts    CustomerContact[]
   segments    CustomerSegmentMember[]
   consents    MarketingConsent[]
+  newsletter  NewsletterSubscriber[]
   carts       Cart[]
   orders      Order[]
   crmTickets  CrmSupportTicket[]
@@ -593,6 +594,51 @@ model MarketingConsent {
 
   @@id([customerId, channel])
   @@map("marketing_consent")
+}
+
+enum NewsletterSubscriberStatus {
+  pending
+  subscribed
+  unsubscribed
+}
+
+enum MarketingEmailKind {
+  confirmation
+}
+
+// Newsletter sign-up with double opt-in (Marketing). Guests have only an email; customerId is
+// set when a signed-in customer subscribes. `token` is in the confirm link and in the
+// unsubscribe link of every newsletter email, so it stays after confirming.
+model NewsletterSubscriber {
+  id             String                     @id @default(cuid())
+  email          String                     @unique
+  customerId     String?
+  customer       Customer?                  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  status         NewsletterSubscriberStatus @default(pending)
+  token          String                     @unique
+  consentAt      DateTime?
+  unsubscribedAt DateTime?
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+  emails         MarketingOutboxEmail[]
+
+  @@index([status])
+  @@map("newsletter_subscriber")
+}
+
+// Marketing's emails are stored here instead of being sent to a mail server.
+model MarketingOutboxEmail {
+  id           String                @id @default(cuid())
+  kind         MarketingEmailKind
+  to           String
+  subject      String
+  body         String
+  subscriberId String?
+  subscriber   NewsletterSubscriber? @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  sentAt       DateTime              @default(now())
+
+  @@index([sentAt])
+  @@map("marketing_outbox_email")
 }
 
 model Promotion {

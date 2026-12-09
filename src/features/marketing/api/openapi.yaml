@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Marketing module API (shop-solution)
-  version: 0.4.0
+  version: 0.5.0
   description: |
     What Marketing provides to other modules in shop-solution. Source of truth: change this file
     first, then the Zod schemas in src/features/marketing/schemas and the handlers.
@@ -281,13 +281,124 @@ paths:
             description: promotion_not_found,
           }
 
+  /newsletter/subscribe:
+    post:
+      operationId: subscribeNewsletter
+      security: []
+      summary: Newsletter sign-up with double opt-in (public)
+      description: |
+        Called by Storefront (footer form) for guests and signed-in customers. Send only the email:
+        a signed-in customer is found from the session and linked; the body never carries a
+        customer id. Server code in this app can call `subscribeToNewsletter(body, headers)` from
+        `@/features/marketing/server` instead of the HTTP route.
+
+        - New address: a `pending` subscriber and one confirmation email in Marketing's outbox
+          (stored, not sent to a mail server). Answer `pending`.
+        - Already pending: no second email. Answer `pending`.
+        - Already subscribed: nothing changes. Answer `subscribed`.
+        - Unsubscribed earlier: double opt-in starts again with a new link. Answer `pending`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewsletterSubscribeRequest" }
+            example: { email: anna@example.com }
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [status]
+                    properties:
+                      status: { type: string, enum: [pending, subscribed] }
+              example: { data: { status: pending } }
+        "400": { $ref: "#/components/responses/Error" }
+
+  /newsletter/confirm:
+    get:
+      operationId: confirmNewsletter
+      security: []
+      summary: The link in the confirmation email (public)
+      description: |
+        Opened in a browser. Confirms a pending subscriber and answers 303 to
+        `/newsletter/result?outcome=confirmed`. A used, unknown or missing token, or a person who
+        unsubscribed since, goes to `outcome=invalid`.
+      parameters:
+        - {
+            name: token,
+            in: query,
+            required: true,
+            schema: { type: string, maxLength: 200 },
+          }
+      responses:
+        "303":
+          {
+            description: Redirect to /newsletter/result?outcome=confirmed|invalid,
+          }
+
+  /newsletter/unsubscribe:
+    get:
+      operationId: unsubscribeNewsletter
+      security: []
+      summary: The unsubscribe link in every newsletter email (public)
+      description: |
+        Opened in a browser. Works for pending and subscribed people and can be repeated; answers
+        303 to `/newsletter/result?outcome=unsubscribed`, or `outcome=invalid` for an unknown token.
+      parameters:
+        - {
+            name: token,
+            in: query,
+            required: true,
+            schema: { type: string, maxLength: 200 },
+          }
+      responses:
+        "303":
+          {
+            description: Redirect to /newsletter/result?outcome=unsubscribed|invalid,
+          }
+
+  /newsletter/outbox:
+    get:
+      operationId: listOutboxEmails
+      summary: Emails Marketing has stored instead of sending (marketing manager)
+      description: Newest first. Used in the back office and in demos to open a confirm link.
+      security: [{ IdentitySession: [] }, { LocalSession: [] }]
+      parameters:
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 50 },
+          }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/OutboxEmail" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
   /reset:
     post:
       operationId: resetMarketing
       summary: Remove Marketing's data (system tests, agent runs, demo)
       description: |
-        Local test setup only. Deletes promotions (with their product/category scope) and discount
-        codes. A promotion or code that an order already used is kept, because checkout's
+        Local test setup only. Deletes promotions (with their product/category scope), discount
+        codes, newsletter subscribers and the outbox. A promotion or code that an order already used is kept, because checkout's
         `order_discount` rows and invoices point at it, and is deactivated instead. Orders, catalog and
         other modules' data are never touched. Marketing has no seed data.
         Always off (404) in a production build; in development off unless the server sets
@@ -313,7 +424,13 @@ paths:
               example:
                 data:
                   {
-                    deleted: { promotions: 1, discountCodes: 0 },
+                    deleted:
+                      {
+                        promotions: 1,
+                        discountCodes: 0,
+                        newsletterSubscribers: 0,
+                        outboxEmails: 0,
+                      },
                     deactivated: { promotions: 0, discountCodes: 0 },
                   }
         "401": { $ref: "#/components/responses/Error" }
@@ -560,6 +677,29 @@ components:
       required: [data]
       properties:
         data: { $ref: "#/components/schemas/PromotionAdmin" }
+    NewsletterSubscribeRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          {
+            type: string,
+            format: email,
+            maxLength: 254,
+            description: "Trimmed and lower-cased.",
+          }
+    OutboxEmail:
+      type: object
+      required: [id, kind, to, subject, body, subscriberId, sentAt]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [confirmation] }
+        to: { type: string, format: email }
+        subject: { type: string }
+        body: { type: string }
+        subscriberId: { type: [string, "null"] }
+        sentAt: { type: string, format: date-time }
     Error:
       type: object
       properties:

@@ -44,7 +44,10 @@ const AUTH_ERRORS = {
     ),
 };
 
-async function asManager(request: Request, handle: () => Promise<Response>) {
+export async function asManager(
+  request: Request,
+  handle: () => Promise<Response>,
+) {
   const access = await checkMarketingManager(request);
   if (!access.ok) return AUTH_ERRORS[access.status]();
   try {

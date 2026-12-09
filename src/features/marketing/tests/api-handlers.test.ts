@@ -36,6 +36,8 @@ vi.mock("@/server/db", () => ({
       updateMany: vi.fn(),
     },
     orderDiscount: { count: vi.fn() },
+    newsletterSubscriber: { deleteMany: vi.fn() },
+    marketingOutboxEmail: { deleteMany: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -268,6 +270,8 @@ describe("POST /reset", () => {
     vi.stubEnv("MARKETING_RESET_ENABLED", "true");
     vi.stubEnv("MARKETING_RESET_TOKEN", "secret-token");
     vi.mocked(db.$transaction).mockResolvedValue([
+      { count: 3 },
+      { count: 2 },
       { count: 0 },
       { count: 2 },
       { count: 0 },
@@ -282,7 +286,12 @@ describe("POST /reset", () => {
     );
     expect(status).toBe(200);
     expect(res.data).toEqual({
-      deleted: { promotions: 2, discountCodes: 0 },
+      deleted: {
+        promotions: 2,
+        discountCodes: 0,
+        newsletterSubscribers: 2,
+        outboxEmails: 3,
+      },
       deactivated: { promotions: 1, discountCodes: 0 },
     });
     // Only rows no order points at are deleted.

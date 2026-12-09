@@ -2,6 +2,30 @@
 
 Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/marketing`.
 
+## 0.5.0 (9 Dec 2026): newsletter sign-up
+
+Ported from the team repository (MAR-10), adapted to the shared app.
+
+### Operations
+
+- Public: `POST /newsletter/subscribe` (202, `pending` or `subscribed`), `GET /newsletter/confirm` and
+  `GET /newsletter/unsubscribe` (303 to the public page `/newsletter/result`).
+- Marketing manager: `GET /newsletter/outbox`.
+- `POST /reset` also deletes newsletter subscribers and outbox emails and reports their counts.
+
+### Compared with the team repository
+
+- The subscribe body has only `email`. A signed-in customer is taken from the session; `customerId` in the body is
+  rejected (400).
+- Ids are cuids. The outbox read has `limit` 1 to 100 (default 50).
+- Confirmation emails also carry the unsubscribe link.
+
+### Schema
+
+Migration `20261209185146_marketing_newsletter` (additive): tables `newsletter_subscriber` (optional foreign key to
+`customer`, set to null when the customer is deleted) and `marketing_outbox_email`, enums
+`NewsletterSubscriberStatus` and `MarketingEmailKind`. `Customer` gets the relation field `newsletter` (no column).
+
 ## 0.4.0 (28 Nov 2026): first version in shop-solution
 
 Promotion management and discount validation on the shared shop schema. Earlier versions (0.1.0 to 0.3.0) lived in
