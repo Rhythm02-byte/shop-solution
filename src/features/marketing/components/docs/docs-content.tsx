@@ -678,6 +678,10 @@ ${json({
             <p className="text-sm text-muted-foreground">
               There is no delete or reset tool.
             </p>
+            <p className="text-sm text-muted-foreground">
+              With MARKETING_MCP_READ_ONLY=true the server offers only the tools
+              that change no data.
+            </p>
           </Section>
           <Section title="Connect from code">
             <CodeBlock

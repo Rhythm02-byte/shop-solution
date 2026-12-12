@@ -57,7 +57,8 @@ Money is a decimal with 2 places plus `currency` (`59.90`, `"EUR"`) on the wire.
 Server code in other features imports from `@/features/marketing/server`: `validateDiscount(cart)`,
 `listPublicActivePromotions(now)` and `subscribeToNewsletter(body, headers)` (same rules as the HTTP route; throws a
 `ZodError` for an invalid email). The same promotion operations are also available to AI agents at
-`/api/mcp/marketing` (manager login; no reset or delete).
+`/api/mcp/marketing` (manager login; no reset or delete). Set `MARKETING_MCP_READ_ONLY=true` to offer only the tools
+that read (`list_active_promotions`, `list_promotions`, `check_cart_discount`), so an agent cannot change data.
 
 ## Data and integrations
 
