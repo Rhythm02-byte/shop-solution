@@ -731,10 +731,20 @@ do {
             Identity plans the moderation pages.
           </p>
           <Section title="Decisions">
+            <p>
+              To approve a company-owned shop, send{" "}
+              <code>{'{"classification":"internal"}'}</code>. Use{" "}
+              <code>external</code> for third-party shops. An empty request
+              defaults to external. Moderators cannot approve their own shop as
+              internal.
+            </p>
             <Table
               headers={["Decision", "Result"]}
               rows={[
-                ["Approve a shop", "The shop becomes active."],
+                [
+                  "Approve a shop",
+                  "The shop becomes active with the selected classification.",
+                ],
                 [
                   "Reject a shop",
                   "The shop becomes terminated. The user sees the reason and can register again.",

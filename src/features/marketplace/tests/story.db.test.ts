@@ -150,6 +150,107 @@ describe.skipIf(!url)("Marketplace story against PostgreSQL", () => {
     return { status, data: json.data, code: json.error?.code };
   }
 
+  it("only lets a moderator approve another shop as internal", async () => {
+    const shop = {
+      displayName: "Classification Story Shop",
+      legalName: "Classification Story Shop GmbH",
+      contactEmail: "classification@example.test",
+      address: {
+        street: "Shop Street 1",
+        postalCode: "10115",
+        city: "Berlin",
+        country: "DE",
+      },
+    };
+    const ownShop = await call(
+      routes.sellers.POST,
+      "POST",
+      "/sellers",
+      {},
+      {
+        cookie: cookies.moderator,
+        body: shop,
+      },
+    );
+    const otherShop = await call(
+      routes.sellers.POST,
+      "POST",
+      "/sellers",
+      {},
+      {
+        cookie: cookies.other,
+        body: shop,
+      },
+    );
+    expect(ownShop.status).toBe(201);
+    expect(otherShop.status).toBe(201);
+    const approve = (
+      sellerId: string,
+      cookie: string,
+      classification: string,
+    ) =>
+      call(
+        routes.approveSeller.POST,
+        "POST",
+        "/sellers/{sellerId}/approve",
+        {
+          sellerId,
+        },
+        { cookie, body: { classification } },
+      );
+
+    expect(
+      await approve(ownShop.data.sellerId, cookies.moderator, "internal"),
+    ).toMatchObject({ status: 403, code: "FORBIDDEN" });
+    expect(
+      await approve(otherShop.data.sellerId, cookies.other, "internal"),
+    ).toMatchObject({ status: 403, code: "FORBIDDEN" });
+    expect(
+      await db.seller.findUniqueOrThrow({
+        where: { id: ownShop.data.sellerId },
+      }),
+    ).toMatchObject({ status: "PENDING", classification: "EXTERNAL" });
+    expect(
+      await approve(otherShop.data.sellerId, cookies.moderator, "internal"),
+    ).toMatchObject({
+      status: 200,
+      data: {
+        status: "active",
+        classification: "internal",
+        commissionBasisPoints: 1000,
+        effectiveCommissionBasisPoints: 0,
+      },
+    });
+    expect(
+      await approve(otherShop.data.sellerId, cookies.moderator, "external"),
+    ).toMatchObject({ status: 409, code: "INVALID_STATUS_CHANGE" });
+    const privateShop = await call(
+      routes.mySeller.GET,
+      "GET",
+      "/sellers/me",
+      {},
+      {
+        cookie: cookies.other,
+      },
+    );
+    expect(privateShop.data.seller).toMatchObject({
+      classification: "internal",
+      effectiveCommissionBasisPoints: 0,
+    });
+    const publicShop = await call(
+      routes.seller.GET,
+      "GET",
+      "/sellers/{sellerId}",
+      {
+        sellerId: otherShop.data.sellerId,
+      },
+    );
+    expect(publicShop.data).not.toHaveProperty("classification");
+    expect(publicShop.data).not.toHaveProperty(
+      "effectiveCommissionBasisPoints",
+    );
+  });
+
   it("step d: shop, listing and approval, with prices and stock for checkout", async () => {
     const shop = {
       displayName: "Story Shop",
@@ -186,8 +287,13 @@ describe.skipIf(!url)("Marketplace story against PostgreSQL", () => {
       },
     );
     expect(opened.status).toBe(201);
-    const { sellerId, status } = opened.data as SellerAccount;
-    expect(status).toBe("pending");
+    const { sellerId } = opened.data as SellerAccount;
+    expect(opened.data).toMatchObject({
+      status: "pending",
+      classification: "external",
+      commissionBasisPoints: 1000,
+      effectiveCommissionBasisPoints: 1000,
+    });
 
     const sellerPath = { sellerId };
     const upload = async (cookie: string) =>
@@ -256,7 +362,10 @@ describe.skipIf(!url)("Marketplace story against PostgreSQL", () => {
         sellerPath,
         { cookie: cookies.moderator },
       ),
-    ).toMatchObject({ status: 200, data: { status: "active" } });
+    ).toMatchObject({
+      status: 200,
+      data: { status: "active", classification: "external" },
+    });
 
     // Now everyone can read it: M1 and its price, as used in steps f and k.
     expect(await readOffer(m1.offerId)).toMatchObject({

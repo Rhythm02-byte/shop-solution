@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: Marketplace API
-  version: 3.1.0
+  version: 3.2.0
   summary:
     Seller onboarding, listings with moderation, the public offer catalog,
     and each shop's sales.
@@ -34,6 +34,9 @@ info:
 
     Changelog:
 
+
+    - 3.2.0: optional seller approval body and private seller classification and
+    effective commission fields.
 
     - 3.1.0 (2026-12-01): additions only, no breaking change. Optional `options`
     on variations in `createOffer` and `updateOffer`; `options` on `OfferItem`;
@@ -756,10 +759,19 @@ paths:
         - moderation
       operationId: approveSeller
       summary: Approve a pending shop
-      description: Permission `marketplace:verify-sellers`.
+      description:
+        Permission `marketplace:verify-sellers`. A request without a body
+        approves the shop as `external`. A moderator who belongs to the shop
+        cannot approve it as `internal`.
       security: *a1
       parameters:
         - *a3
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApproveSellerRequest"
       responses:
         "200":
           description: The shop, now `active`.
@@ -1277,7 +1289,9 @@ components:
             - contactEmail
             - address
             - statusReason
+            - classification
             - commissionBasisPoints
+            - effectiveCommissionBasisPoints
           properties:
             legalName:
               type: string
@@ -1291,13 +1305,23 @@ components:
                 - type: string
                   description: Why the registration was rejected.
                 - type: "null"
+            classification:
+              type: string
+              enum:
+                - internal
+                - external
             commissionBasisPoints:
               type: integer
               minimum: 0
               maximum: 10000
-              description: Commission rate in basis points (`1200` = 12 %). Checkout sends it with the order line; Accounting calculates the commission (amount paid x rate / 10000, rounded half up). Marketplace only stores it.
+              description: Configured rate in basis points (`1200` = 12 %).
               examples:
                 - 1000
+            effectiveCommissionBasisPoints:
+              type: integer
+              minimum: 0
+              maximum: 10000
+              description: Zero for internal shops, otherwise the configured rate.
     MyShop:
       type: object
       required:
@@ -2018,6 +2042,17 @@ components:
             - type: number
               exclusiveMinimum: 0
             - type: "null"
+      additionalProperties: false
+    ApproveSellerRequest:
+      type: object
+      properties:
+        classification:
+          type: string
+          enum:
+            - internal
+            - external
+      required:
+        - classification
       additionalProperties: false
     RejectRequest:
       type: object

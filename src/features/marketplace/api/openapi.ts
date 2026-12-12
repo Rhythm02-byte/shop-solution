@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  approveSellerSchema,
   catalogQuerySchema,
   createOfferSchema,
   ENTITY_ID,
@@ -8,6 +9,7 @@ import {
   listSellersQuerySchema,
   registerSellerSchema,
   rejectSchema,
+  sellerClassificationSchema,
   updateOfferSchema,
   updateSellerSchema,
 } from "../schemas/marketplace.schema";
@@ -17,7 +19,7 @@ import {
 // The committed api/openapi.yaml is this document; tests/contract.test.ts checks it.
 // Regenerate: node --import tsx scripts/export-marketplace-contract.ts
 
-export const MARKETPLACE_API_VERSION = "3.1.0";
+export const MARKETPLACE_API_VERSION = "3.2.0";
 
 type Schema = Record<string, unknown>;
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
@@ -89,12 +91,18 @@ const schemas: Record<string, unknown> = {
         statusReason: nullable(
           str({ description: "Why the registration was rejected." }),
         ),
+        classification: input(sellerClassificationSchema),
         commissionBasisPoints: int({
           minimum: 0,
           maximum: 10000,
-          description:
-            "Commission rate in basis points (`1200` = 12 %). Checkout sends it with the order line; Accounting calculates the commission (amount paid x rate / 10000, rounded half up). Marketplace only stores it.",
+          description: "Configured rate in basis points (`1200` = 12 %).",
           examples: [1000],
+        }),
+        effectiveCommissionBasisPoints: int({
+          minimum: 0,
+          maximum: 10000,
+          description:
+            "Zero for internal shops, otherwise the configured rate.",
         }),
       }),
     ],
@@ -273,6 +281,7 @@ const schemas: Record<string, unknown> = {
   UpdateSellerRequest: input(updateSellerSchema),
   CreateOfferRequest: input(createOfferSchema),
   UpdateOfferRequest: input(updateOfferSchema),
+  ApproveSellerRequest: input(approveSellerSchema),
   RejectRequest: input(rejectSchema),
 };
 
@@ -363,6 +372,7 @@ export function createMarketplaceOpenApi() {
         "",
         "Changelog:",
         "",
+        "- 3.2.0: optional seller approval body and private seller classification and effective commission fields.",
         "- 3.1.0 (2026-12-01): additions only, no breaking change. Optional `options` on variations in `createOffer` and `updateOffer`; `options` on `OfferItem`; `variationOptions` on `Offer`. The API has had these fields since 2026-11-28, but the version was still 3.0.0.",
         "- 3.0.0 (2026-11-28): breaking. Moves the 2.2.0 API (FastAPI) into the shared Next.js app on the canonical shop schema; details below.",
         "",
@@ -611,9 +621,11 @@ export function createMarketplaceOpenApi() {
           tags: ["moderation"],
           operationId: "approveSeller",
           summary: "Approve a pending shop",
-          description: "Permission `marketplace:verify-sellers`.",
+          description:
+            "Permission `marketplace:verify-sellers`. A request without a body approves the shop as `external`. A moderator who belongs to the shop cannot approve it as `internal`.",
           security: session,
           parameters: [SELLER],
+          requestBody: { ...body("ApproveSellerRequest"), required: false },
           responses: {
             ...success("The shop, now `active`.", ref("SellerAccount")),
             ...errors({

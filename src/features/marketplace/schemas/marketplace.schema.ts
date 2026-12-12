@@ -71,6 +71,11 @@ export const updateSellerSchema = z
   });
 export type UpdateSellerInput = z.infer<typeof updateSellerSchema>;
 
+export const sellerClassificationSchema = z.enum(["internal", "external"]);
+export const approveSellerSchema = z.strictObject({
+  classification: sellerClassificationSchema,
+});
+
 export const rejectSchema = z.strictObject({ reason: text(3, 300) });
 
 const priceMinor = z.number().int().min(1).max(MAX_PRICE_MINOR);

@@ -80,6 +80,17 @@ export function ShopPanel({
               <dd>{`${a.street}, ${a.postalCode} ${a.city}, ${a.country}`}</dd>
               <dt className="text-muted-foreground">Seller since</dt>
               <dd>{formatDate(seller.createdAt)}</dd>
+              <dt className="text-muted-foreground">Seller classification</dt>
+              <dd>
+                {seller.classification === "internal" ? "Internal" : "External"}
+              </dd>
+              <dt className="text-muted-foreground">Effective commission</dt>
+              <dd className="tabular-nums">
+                {(seller.effectiveCommissionBasisPoints / 10000).toLocaleString(
+                  "en",
+                  { style: "percent", maximumFractionDigits: 2 },
+                )}
+              </dd>
             </dl>
             {canEdit && (
               <Button

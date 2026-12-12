@@ -11,13 +11,13 @@ import {
 } from "../src/features/marketplace/schemas/marketplace.schema";
 import type { Actor } from "../src/features/marketplace/server/access";
 import { uploadListingImage } from "../src/features/marketplace/server/services/images";
+import { approveSeller } from "../src/features/marketplace/server/actions/approve-seller";
 import { createOffer } from "../src/features/marketplace/server/actions/create-offer";
 import {
   approveOffer,
   listOffers,
 } from "../src/features/marketplace/server/services/offers";
 import {
-  approveSeller,
   getMyShop,
   registerSeller,
 } from "../src/features/marketplace/server/services/sellers";

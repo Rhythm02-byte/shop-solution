@@ -1,4 +1,5 @@
 import "server-only";
+import { effectiveCommissionBasisPoints } from "../../utils/effective-commission";
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import {
@@ -75,7 +76,9 @@ export function toSellerAccount(row: SellerRow): SellerAccount {
       country: row.country,
     },
     statusReason: row.statusReason,
+    classification: lower<SellerAccount["classification"]>(row.classification),
     commissionBasisPoints: row.commissionBasisPoints,
+    effectiveCommissionBasisPoints: effectiveCommissionBasisPoints(row),
   };
 }
 
