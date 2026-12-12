@@ -190,3 +190,16 @@ export const marketingTools = {
 } as const;
 
 export type MarketingToolName = keyof typeof marketingTools;
+
+/**
+ * The tools the server offers. With MARKETING_MCP_READ_ONLY set, the writing tools are not registered at
+ * all, so an agent cannot call them whatever it is told (session 7 safeguard).
+ */
+export function enabledMarketingTools() {
+  const readOnly = ["true", "1"].includes(
+    process.env.MARKETING_MCP_READ_ONLY?.trim().toLowerCase() ?? "",
+  );
+  return Object.entries(marketingTools).filter(
+    ([, tool]) => !readOnly || tool.readOnly,
+  );
+}

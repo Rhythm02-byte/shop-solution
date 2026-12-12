@@ -3,14 +3,14 @@ import "server-only";
 import { createMcpHandler } from "mcp-handler";
 import { fail } from "../../utils/http";
 import { checkMarketingManager } from "../session";
-import { marketingTools } from "./tools";
+import { enabledMarketingTools } from "./tools";
 
 // POST /api/mcp/marketing (Streamable HTTP). The whole server is for the Marketing back office, so the
 // marketing-manager check runs at the door, before any tool: same login as the screen and the API.
 
 const mcp = createMcpHandler(
   (server) => {
-    for (const [name, tool] of Object.entries(marketingTools)) {
+    for (const [name, tool] of enabledMarketingTools()) {
       server.registerTool(
         name,
         {
