@@ -18,3 +18,21 @@
   --radius: 6px;
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--ring) 40%, transparent);
 }
+
+/*
+ * The storefront's stylesheet styles every link, field and focus ring in the app, and stays
+ * loaded after going from the shop front to a back-office page. These give back our own styles.
+ */
+body:has(.marketing-office) a,
+body:has(.marketing-office) a:hover {
+  color: revert-layer;
+  text-decoration: revert-layer;
+}
+
+.marketing-office :is(input, select) {
+  font-size: revert-layer;
+}
+
+body:has(.marketing-office) :focus-visible {
+  outline-color: var(--ring);
+}

@@ -227,7 +227,7 @@ export function NewCodeScreen() {
             autoCapitalize="characters"
           />
 
-          <div className="grid gap-[var(--space-3)] sm:grid-cols-2">
+          <div className="grid gap-[var(--space-3)] sm:grid-cols-2 [&_input]:mt-auto">
             <TextField
               error={errors.validFrom}
               field="validFrom"
@@ -248,7 +248,7 @@ export function NewCodeScreen() {
             />
           </div>
 
-          <div className="grid gap-[var(--space-3)] sm:grid-cols-2">
+          <div className="grid gap-[var(--space-3)] sm:grid-cols-2 [&_input]:mt-auto">
             <TextField
               error={errors.maxUses}
               field="maxUses"
@@ -280,7 +280,7 @@ export function NewCodeScreen() {
           />
 
           {/* MAR-21: optional scope. Both empty = the code applies to the whole cart. */}
-          <div className="grid gap-[var(--space-3)] sm:grid-cols-2">
+          <div className="grid gap-[var(--space-3)] sm:grid-cols-2 [&_input]:mt-auto">
             <TextField
               error={errors.productIds}
               field="productIds"

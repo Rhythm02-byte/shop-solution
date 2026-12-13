@@ -198,6 +198,12 @@ export function OutboxScreen() {
             <label className="font-medium" htmlFor="outbox-search">
               Recipient
             </label>
+            <p
+              className="text-sm text-[var(--color-muted)]"
+              id="outbox-search-hint"
+            >
+              {texts.searchHint}
+            </p>
             <div className="flex gap-[var(--space-2)]">
               <Input
                 aria-describedby="outbox-search-hint"
@@ -211,12 +217,6 @@ export function OutboxScreen() {
                 Search
               </Button>
             </div>
-            <p
-              className="text-sm text-[var(--color-muted)]"
-              id="outbox-search-hint"
-            >
-              {texts.searchHint}
-            </p>
           </form>
           {filter.campaignId ? (
             <div className="flex items-center gap-[var(--space-2)] pb-[var(--space-4)]">
