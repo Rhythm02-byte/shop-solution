@@ -2,6 +2,13 @@
 
 Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/marketing`.
 
+## 0.8.0 (13 Dec 2026): subscriber administration
+
+Ported from the team repository (MAR-18). No migration.
+
+- Manager: `GET /newsletter/subscribers`, `GET /newsletter/subscribers/export` (CSV).
+- Screens `/marketing/subscribers` and `/marketing/outbox`.
+
 ## 0.7.0 (13 Dec 2026): A/B experiments
 
 New tables `marketing_experiment` and `marketing_experiment_visitor`.

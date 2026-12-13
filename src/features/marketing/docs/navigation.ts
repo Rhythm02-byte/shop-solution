@@ -47,6 +47,13 @@ export const docPages: DocPage[] = [
     method: "API",
     path: "/api/v1/marketing/experiments",
   },
+  {
+    slug: "subscribers",
+    title: "Subscribers",
+    group: "API reference",
+    method: "API",
+    path: "/api/v1/marketing/newsletter/subscribers",
+  },
   { slug: "rules", title: "Discount rules", group: "Concepts" },
   { slug: "money", title: "Money and IDs", group: "Concepts" },
   { slug: "checkout", title: "Checkout hand-over", group: "Integration" },

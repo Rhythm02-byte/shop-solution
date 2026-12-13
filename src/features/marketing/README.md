@@ -39,7 +39,7 @@ The check runs on the server for every back-office request and for the screen.
 ## Public contract
 
 Developer docs: `/docs/marketing` on the running site (source in `docs/` and `components/docs/`). Contract:
-[api/openapi.yaml](api/openapi.yaml) (0.7.0), also served at `/docs/marketing/openapi.yaml` and `/docs/marketing/openapi.json`; changelog:
+[api/openapi.yaml](api/openapi.yaml) (0.8.0), also served at `/docs/marketing/openapi.yaml` and `/docs/marketing/openapi.json`; changelog:
 [api/CHANGELOG.md](api/CHANGELOG.md). Base path
 `/api/v1/marketing`. Success is `{ "data": ... }`, errors are `{ "error": { "code", "message", "fieldErrors"? } }`.
 Money is a decimal with 2 places plus `currency` (`59.90`, `"EUR"`) on the wire.
@@ -50,6 +50,7 @@ Money is a decimal with 2 places plus `currency` (`59.90`, `"EUR"`) on the wire.
 | `POST /discounts/codes`, `GET /discounts/codes`, `GET /discounts/codes/{id}`, `POST /discounts/codes/{id}/deactivate` | Marketing back office | marketing manager          | 400, 401, 403, 404 `code_not_found`, 409 `code_already_exists`, 503                                 |
 | `POST /experiments`, `GET /experiments`                                                                               | Marketing back office | marketing manager          | 400, 401, 403, 503                                                                                  |
 | `GET /experiments/{id}/assignment`, `POST /experiments/{id}/conversions`                                              | shop pages            | public                     | 400, 404                                                                                            |
+| `GET /newsletter/subscribers`, `GET /newsletter/subscribers/export`                                                   | Marketing back office | marketing manager          | 401, 403, 503                                                                                       |
 | `GET /promotions/active`                                                                                              | Storefront            | public                     | none                                                                                                |
 | `POST /discounts/validate`                                                                                            | Storefront checkout   | public                     | 400                                                                                                 |
 | `POST /newsletter/subscribe`                                                                                          | Storefront footer     | public (session optional)  | 400                                                                                                 |

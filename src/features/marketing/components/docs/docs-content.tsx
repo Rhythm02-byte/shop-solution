@@ -424,6 +424,30 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
           />
         </div>
       );
+    case "subscribers":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            Newsletter subscribers for the back office, with a CSV export.
+            Unsubscribe tokens are never returned.
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              [
+                "GET",
+                `${api}/newsletter/subscribers?status=&q=`,
+                "List and search.",
+              ],
+              [
+                "GET",
+                `${api}/newsletter/subscribers/export`,
+                "The same list as CSV.",
+              ],
+            ]}
+          />
+        </div>
+      );
     case "discount-codes":
       return (
         <div className="space-y-10">
