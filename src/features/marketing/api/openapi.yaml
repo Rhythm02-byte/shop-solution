@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Marketing module API (shop-solution)
-  version: 0.5.0
+  version: 0.6.0
   description: |
     What Marketing provides to other modules in shop-solution. Source of truth: change this file
     first, then the Zod schemas in src/features/marketing/schemas and the handlers.
@@ -280,6 +280,118 @@ paths:
             $ref: "#/components/responses/Error",
             description: promotion_not_found,
           }
+
+  /discounts/codes:
+    post:
+      operationId: createDiscountCode
+      summary: Create a discount code (back office)
+      description: |
+        The code is stored trimmed and in capitals. It gets its own promotion with automatic = false,
+        so the discount applies only when the code is entered.
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DiscountCodeCreate" }
+            example: { code: WELCOME10, type: percent, value: 10, maxUses: 100 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/DiscountCode" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409":
+          {
+            $ref: "#/components/responses/Error",
+            description: code_already_exists,
+          }
+    get:
+      operationId: listDiscountCodes
+      summary: List discount codes, latest start first (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      parameters:
+        - {
+            name: active,
+            in: query,
+            schema: { type: string, enum: ["true", "false"] },
+          }
+      responses:
+        "200":
+          description: Discount codes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/DiscountCode" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /discounts/codes/{id}:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    get:
+      operationId: getDiscountCode
+      summary: Get a discount code (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200":
+          description: Discount code
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/DiscountCode" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /discounts/codes/{id}/deactivate:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    post:
+      operationId: deactivateDiscountCode
+      summary: Switch a discount code off (back office, safe to repeat)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200":
+          description: The inactive code
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/DiscountCode" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
 
   /newsletter/subscribe:
     post:
@@ -678,6 +790,42 @@ components:
       required: [data]
       properties:
         data: { $ref: "#/components/schemas/PromotionAdmin" }
+    DiscountCodeCreate:
+      type: object
+      additionalProperties: false
+      required: [code, type, value]
+      properties:
+        code: { type: string, pattern: "^[A-Za-z0-9_-]{3,32}$" }
+        type: { type: string, enum: [percent, fixed] }
+        value:
+          {
+            type: number,
+            description: "Percent (0 to 100) or EUR amount, above 0",
+          }
+        validFrom: { type: string, format: date-time, description: Default now }
+        validTo: { type: string, format: date-time }
+        maxUses: { type: integer, minimum: 1 }
+        maxUsesPerCustomer: { type: integer, minimum: 1 }
+        minOrderTotal: { type: number, minimum: 0 }
+        productIds: { type: array, items: { type: string } }
+        categoryIds: { type: array, items: { type: string } }
+    DiscountCode:
+      type: object
+      required: [id, code, type, value, validFrom, uses, active]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        type: { type: string, enum: [percent, fixed, free_shipping] }
+        value: { type: number }
+        validFrom: { type: string, format: date-time }
+        validTo: { type: [string, "null"], format: date-time }
+        minOrderTotal: { type: [number, "null"] }
+        maxUses: { type: [integer, "null"] }
+        maxUsesPerCustomer: { type: [integer, "null"] }
+        uses: { type: integer, description: Orders that used the code }
+        active: { type: boolean }
+        productIds: { type: array, items: { type: string } }
+        categoryIds: { type: array, items: { type: string } }
     NewsletterSubscribeRequest:
       type: object
       additionalProperties: false

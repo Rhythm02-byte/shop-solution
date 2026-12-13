@@ -22,7 +22,7 @@ login and the `promotions:read` / `promotions:write` permissions).
    - `MARKETING_MANAGER_EMAILS` (local mode only);
    - `MARKETING_RESET_ENABLED`, `MARKETING_RESET_TOKEN` (local test setup only; reset is always off in a production
      build).
-3. `pnpm dev`, then open `/marketing/promotions`.
+3. `pnpm dev`, then open `/marketing/promotions` or `/marketing/codes`.
 
 A promotion can only target products that exist in the shared `product` table.
 
@@ -39,20 +39,21 @@ The check runs on the server for every back-office request and for the screen.
 ## Public contract
 
 Developer docs: `/docs/marketing` on the running site (source in `docs/` and `components/docs/`). Contract:
-[api/openapi.yaml](api/openapi.yaml) (0.4.0), also served at `/docs/marketing/openapi.yaml` and `/docs/marketing/openapi.json`; changelog:
+[api/openapi.yaml](api/openapi.yaml) (0.6.0), also served at `/docs/marketing/openapi.yaml` and `/docs/marketing/openapi.json`; changelog:
 [api/CHANGELOG.md](api/CHANGELOG.md). Base path
 `/api/v1/marketing`. Success is `{ "data": ... }`, errors are `{ "error": { "code", "message", "fieldErrors"? } }`.
 Money is a decimal with 2 places plus `currency` (`59.90`, `"EUR"`) on the wire.
 
-| Operation                                                                                               | Who calls it          | Auth                       | Main errors                                                                                         |
-| ------------------------------------------------------------------------------------------------------- | --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------- |
-| `POST /promotions`, `GET /promotions`, `GET/PATCH /promotions/{id}`, `POST /promotions/{id}/deactivate` | Marketing back office | marketing manager          | 400 `invalid_input` / `invalid_id`, 401, 403, 404 `promotion_not_found`, 503 `identity_unavailable` |
-| `GET /promotions/active`                                                                                | Storefront            | public                     | none                                                                                                |
-| `POST /discounts/validate`                                                                              | Storefront checkout   | public                     | 400                                                                                                 |
-| `POST /newsletter/subscribe`                                                                            | Storefront footer     | public (session optional)  | 400                                                                                                 |
-| `GET /newsletter/confirm`, `GET /newsletter/unsubscribe`                                                | links in emails       | public (token)             | none: 303 to `/newsletter/result`                                                                   |
-| `GET /newsletter/outbox`                                                                                | Marketing back office | marketing manager          | 400, 401, 403, 503                                                                                  |
-| `POST /reset`                                                                                           | local tests           | local only; optional token | 401, 404                                                                                            |
+| Operation                                                                                                             | Who calls it          | Auth                       | Main errors                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------- |
+| `POST /promotions`, `GET /promotions`, `GET/PATCH /promotions/{id}`, `POST /promotions/{id}/deactivate`               | Marketing back office | marketing manager          | 400 `invalid_input` / `invalid_id`, 401, 403, 404 `promotion_not_found`, 503 `identity_unavailable` |
+| `POST /discounts/codes`, `GET /discounts/codes`, `GET /discounts/codes/{id}`, `POST /discounts/codes/{id}/deactivate` | Marketing back office | marketing manager          | 400, 401, 403, 404 `code_not_found`, 409 `code_already_exists`, 503                                 |
+| `GET /promotions/active`                                                                                              | Storefront            | public                     | none                                                                                                |
+| `POST /discounts/validate`                                                                                            | Storefront checkout   | public                     | 400                                                                                                 |
+| `POST /newsletter/subscribe`                                                                                          | Storefront footer     | public (session optional)  | 400                                                                                                 |
+| `GET /newsletter/confirm`, `GET /newsletter/unsubscribe`                                                              | links in emails       | public (token)             | none: 303 to `/newsletter/result`                                                                   |
+| `GET /newsletter/outbox`                                                                                              | Marketing back office | marketing manager          | 400, 401, 403, 503                                                                                  |
+| `POST /reset`                                                                                                         | local tests           | local only; optional token | 401, 404                                                                                            |
 
 Server code in other features imports from `@/features/marketing/server`: `validateDiscount(cart)`,
 `listPublicActivePromotions(now)` and `subscribeToNewsletter(body, headers)` (same rules as the HTTP route; throws a
@@ -70,7 +71,7 @@ campaigns"). Its own tables are `newsletter_subscriber` and `marketing_outbox_em
 | ----------------------------------------- | ----------------------------------------------------------------------------------- |
 | `promotion`                               | writes automatic promotions (`automatic = true`); reads the promotion behind a code |
 | `promotion_product`, `promotion_category` | writes a promotion's scope (foreign keys to the catalog)                            |
-| `discount_code`                           | reads (validate)                                                                    |
+| `discount_code`                           | writes codes, each with its own promotion (`automatic = false`); reads (validate)   |
 | `order_discount`                          | reads only: counts a code's applied, non-reversed uses for its limits               |
 | `product`, `category`                     | reads ids only                                                                      |
 | `newsletter_subscriber`                   | owns: one row per email; `customerId` set when a signed-in customer subscribes      |

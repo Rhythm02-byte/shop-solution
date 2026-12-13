@@ -71,7 +71,7 @@ async function mapPrismaErrors<T>(operation: () => Promise<T>): Promise<T> {
  * Promotion targets are rows of the shared catalog now (foreign keys), so an unknown id is a field
  * error the caller can fix, not a database error.
  */
-async function assertScopeExists(
+export async function assertScopeExists(
   productIds: string[] | undefined,
   categoryIds: string[] | undefined,
 ) {
@@ -116,7 +116,7 @@ async function assertScopeExists(
 }
 
 /** The value columns for a type: exactly one of percentBasisPoints / fixedMinor is set. */
-function valueColumns(type: "percent" | "fixed", value: number) {
+export function valueColumns(type: "percent" | "fixed", value: number) {
   return type === "percent"
     ? {
         type: "PERCENT" as const,

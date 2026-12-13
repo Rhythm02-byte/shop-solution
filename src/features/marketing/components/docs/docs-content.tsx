@@ -394,6 +394,37 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
         </div>
       );
 
+    case "discount-codes":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            Codes customers type at checkout. Reading needs{" "}
+            <code>promotions:read</code>, changing needs{" "}
+            <code>promotions:write</code>. The screen at{" "}
+            <Link className={linkClass} href="/marketing/codes">
+              /marketing/codes
+            </Link>{" "}
+            uses the same operations.
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              ["POST", `${api}/discounts/codes`, "Create a code (201)."],
+              [
+                "GET",
+                `${api}/discounts/codes?active=true|false`,
+                "List codes, latest start first.",
+              ],
+              ["GET", `${api}/discounts/codes/{id}`, "Get one code."],
+              [
+                "POST",
+                `${api}/discounts/codes/{id}/deactivate`,
+                "Stop a code at once. Codes are never deleted.",
+              ],
+            ]}
+          />
+        </div>
+      );
     case "promotions":
       return (
         <div className="space-y-10">

@@ -2,6 +2,16 @@
 
 Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/marketing`.
 
+## 0.6.0 (13 Dec 2026): discount code management
+
+Ported from the team repository (MAR-16), rebuilt on the shared tables. No database migration.
+
+- Marketing manager: `POST` and `GET /discounts/codes`, `GET /discounts/codes/{id}`,
+  `POST /discounts/codes/{id}/deactivate`. Reading needs `promotions:read`, changing
+  `promotions:write`.
+- Back-office screen `/marketing/codes`.
+- Not included: editing a code and free-shipping codes.
+
 ## 0.5.0 (9 Dec 2026): newsletter sign-up
 
 Ported from the team repository (MAR-10), adapted to the shared app.

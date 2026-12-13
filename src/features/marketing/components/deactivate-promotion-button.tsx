@@ -7,9 +7,11 @@ import { Button } from "@/shared/components/ui/button";
 export function DeactivatePromotionButton({
   promotionId,
   name,
+  basePath = "/api/v1/marketing/promotions",
 }: {
   promotionId: string;
   name: string;
+  basePath?: string;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -19,10 +21,9 @@ export function DeactivatePromotionButton({
     setPending(true);
     setError(null);
     try {
-      const response = await fetch(
-        `/api/v1/marketing/promotions/${promotionId}/deactivate`,
-        { method: "POST" },
-      );
+      const response = await fetch(`${basePath}/${promotionId}/deactivate`, {
+        method: "POST",
+      });
       if (!response.ok) {
         const payload = await response.json().catch(() => null);
         setError(payload?.error?.message ?? "Could not deactivate. Try again.");
