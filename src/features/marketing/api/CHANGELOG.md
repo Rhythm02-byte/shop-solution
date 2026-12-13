@@ -2,6 +2,14 @@
 
 Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/marketing`.
 
+## 0.10.0 (13 Dec 2026): campaign tracking and attribution
+
+New tables `marketing_campaign_click` and `marketing_attribution`.
+
+- Campaign emails link to `/m/c/{campaignId}`, which redirects to the shop with `?mkt=`.
+- `POST /events` answers checkout's `order.placed` (404 before). A campaign's code wins over a link; links count 7 days.
+- Amounts and discounts are read from the saved order, not from the event.
+
 ## 0.9.0 (13 Dec 2026): campaigns
 
 Ported from the team repository. New table `marketing_campaign`; the outbox gets `campaignId` and the kind `campaign`.

@@ -35,7 +35,7 @@ export function sendCampaign(
       data: subscribers.map((subscriber) => ({
         kind: "campaign" as const,
         to: subscriber.email,
-        ...buildCampaignEmail(campaign, base, subscriber.token),
+        ...buildCampaignEmail(campaign, base, subscriber),
         campaignId: id,
         subscriberId: subscriber.id,
       })),

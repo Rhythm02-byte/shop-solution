@@ -596,6 +596,8 @@ model Campaign {
   promotions Promotion[]
   marketing  MarketingCampaign?
   emails     MarketingOutboxEmail[]
+  clicks     MarketingCampaignClick[]
+  orders     MarketingAttribution[]
 
   @@map("campaign")
 }
@@ -692,6 +694,35 @@ model MarketingCampaign {
 
   @@index([status, scheduledAt])
   @@map("marketing_campaign")
+}
+
+// A click on a campaign link. The token travels through the shop and comes back with the order.
+model MarketingCampaignClick {
+  token        String   @id
+  campaignId   String
+  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  subscriberId String?
+  createdAt    DateTime @default(now())
+
+  @@index([campaignId])
+  @@map("marketing_campaign_click")
+}
+
+enum MarketingAttributionSource {
+  code
+  link
+}
+
+// Which campaign an order is credited to. No foreign key to order: the order stays Storefront's.
+model MarketingAttribution {
+  orderId    String                     @id
+  campaignId String
+  campaign   Campaign                   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  source     MarketingAttributionSource
+  createdAt  DateTime                   @default(now())
+
+  @@index([campaignId])
+  @@map("marketing_attribution")
 }
 
 // Marketing's emails are stored here instead of being sent to a mail server.

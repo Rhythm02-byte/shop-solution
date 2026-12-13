@@ -25,6 +25,7 @@ beforeEach(() => {
   db.$transaction.mockImplementation((work) => work(db));
   db.marketingCampaign.updateMany.mockResolvedValue({ count: 1 });
   db.marketingCampaign.findUniqueOrThrow.mockResolvedValue({
+    campaignId: "c1",
     subject: "Sale",
     body: "Hello",
   });
@@ -42,6 +43,7 @@ describe("campaigns", () => {
     const [email] = db.marketingOutboxEmail.createMany.mock.calls[0][0].data;
     expect(email.body).toContain("unsubscribe?token=t1");
     expect(email.campaignId).toBe("c1");
+    expect(email.body).toContain("/m/c/c1?s=s1");
   });
 
   it("does not send a campaign twice", async () => {

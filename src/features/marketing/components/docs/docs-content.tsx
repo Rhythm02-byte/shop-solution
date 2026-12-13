@@ -474,6 +474,25 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
           />
         </div>
       );
+    case "events":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            Checkout tells Marketing about orders. A campaign&apos;s discount code
+            wins over a clicked link; a link counts for 7 days.
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              [
+                "POST",
+                `${api}/events`,
+                "order.placed or order.cancelled (202).",
+              ],
+            ]}
+          />
+        </div>
+      );
     case "discount-codes":
       return (
         <div className="space-y-10">
