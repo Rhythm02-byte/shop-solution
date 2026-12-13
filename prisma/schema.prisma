@@ -640,6 +640,36 @@ model NewsletterSubscriber {
   @@map("newsletter_subscriber")
 }
 
+// Marketing's A/B experiments: one row per visitor, so results can be counted per variant.
+enum MarketingVariant {
+  A
+  B
+}
+
+model MarketingExperiment {
+  id        String                       @id @default(cuid())
+  name      String
+  variantA  String
+  variantB  String
+  percentA  Int
+  createdAt DateTime                     @default(now())
+  visitors  MarketingExperimentVisitor[]
+
+  @@map("marketing_experiment")
+}
+
+model MarketingExperimentVisitor {
+  experimentId String
+  experiment   MarketingExperiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  visitorId    String
+  variant      MarketingVariant
+  seenAt       DateTime            @default(now())
+  convertedAt  DateTime?
+
+  @@id([experimentId, visitorId])
+  @@map("marketing_experiment_visitor")
+}
+
 // Marketing's emails are stored here instead of being sent to a mail server.
 model MarketingOutboxEmail {
   id           String                @id @default(cuid())

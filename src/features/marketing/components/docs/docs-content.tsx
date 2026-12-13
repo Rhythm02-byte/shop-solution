@@ -394,6 +394,36 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
         </div>
       );
 
+    case "experiments":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            Two texts and a traffic split. A visitor is a random ID kept in the
+            browser and always gets the same variant. Results are on{" "}
+            <Link className={linkClass} href="/marketing/experiments">
+              /marketing/experiments
+            </Link>
+            .
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              ["POST", `${api}/experiments`, "Create (manager)."],
+              ["GET", `${api}/experiments`, "List with results (manager)."],
+              [
+                "GET",
+                `${api}/experiments/{id}/assignment?visitorId=`,
+                "The visitor's variant and text (public).",
+              ],
+              [
+                "POST",
+                `${api}/experiments/{id}/conversions`,
+                "Count a conversion (public).",
+              ],
+            ]}
+          />
+        </div>
+      );
     case "discount-codes":
       return (
         <div className="space-y-10">

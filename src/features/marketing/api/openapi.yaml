@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Marketing module API (shop-solution)
-  version: 0.6.0
+  version: 0.7.0
   description: |
     What Marketing provides to other modules in shop-solution. Source of truth: change this file
     first, then the Zod schemas in src/features/marketing/schemas and the handlers.
@@ -393,6 +393,84 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
 
+  /experiments:
+    post:
+      operationId: createExperiment
+      summary: Create an A/B experiment (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExperimentCreate" }
+            example:
+              {
+                name: Headline,
+                variantA: Free returns,
+                variantB: Ships today,
+                percentA: 50,
+              }
+      responses:
+        "201": { description: Created }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    get:
+      operationId: listExperiments
+      summary: List experiments with visitors and conversions per variant (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: Experiments, newest first }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /experiments/{id}/assignment:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    get:
+      operationId: assignExperimentVariant
+      summary: The variant for a visitor (public, records the visit)
+      parameters:
+        - {
+            name: visitorId,
+            in: query,
+            required: true,
+            schema: { type: string, pattern: "^[A-Za-z0-9-]{8,64}$" },
+          }
+      responses:
+        "200": { description: "experimentId, variant (A or B) and its text" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /experiments/{id}/conversions:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    post:
+      operationId: recordExperimentConversion
+      summary: Count a visitor's first conversion (public)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [visitorId]
+              properties: { visitorId: { type: string } }
+      responses:
+        "200": { description: Recorded }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+
   /newsletter/subscribe:
     post:
       operationId: subscribeNewsletter
@@ -510,7 +588,7 @@ paths:
       summary: Remove Marketing's data (system tests, agent runs, demo)
       description: |
         Local test setup only. Deletes promotions (with their product/category scope), discount
-        codes, newsletter subscribers and the outbox. A promotion or code that an order already used is kept, because checkout's
+        codes, newsletter subscribers, the outbox and A/B experiments. A promotion or code that an order already used is kept, because checkout's
         `order_discount` rows and invoices point at it, and is deactivated instead. Orders, catalog and
         other modules' data are never touched. Marketing has no seed data.
         Always off (404) in a production build; in development off unless the server sets
@@ -826,6 +904,15 @@ components:
         active: { type: boolean }
         productIds: { type: array, items: { type: string } }
         categoryIds: { type: array, items: { type: string } }
+    ExperimentCreate:
+      type: object
+      additionalProperties: false
+      required: [name, variantA, variantB]
+      properties:
+        name: { type: string, maxLength: 100 }
+        variantA: { type: string, maxLength: 300 }
+        variantB: { type: string, maxLength: 300 }
+        percentA: { type: integer, minimum: 1, maximum: 99, default: 50 }
     NewsletterSubscribeRequest:
       type: object
       additionalProperties: false

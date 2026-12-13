@@ -2,6 +2,14 @@
 
 Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/marketing`.
 
+## 0.7.0 (13 Dec 2026): A/B experiments
+
+New tables `marketing_experiment` and `marketing_experiment_visitor`.
+
+- Manager: `POST` and `GET /experiments` (results per variant), screen `/marketing/experiments`.
+- Public: `GET /experiments/{id}/assignment`, `POST /experiments/{id}/conversions`, demo product page
+  `/marketing/experiments/demo/{id}`.
+
 ## 0.6.0 (13 Dec 2026): discount code management
 
 Ported from the team repository (MAR-16), rebuilt on the shared tables. No database migration.

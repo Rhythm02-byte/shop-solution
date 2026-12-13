@@ -39,7 +39,7 @@ The check runs on the server for every back-office request and for the screen.
 ## Public contract
 
 Developer docs: `/docs/marketing` on the running site (source in `docs/` and `components/docs/`). Contract:
-[api/openapi.yaml](api/openapi.yaml) (0.6.0), also served at `/docs/marketing/openapi.yaml` and `/docs/marketing/openapi.json`; changelog:
+[api/openapi.yaml](api/openapi.yaml) (0.7.0), also served at `/docs/marketing/openapi.yaml` and `/docs/marketing/openapi.json`; changelog:
 [api/CHANGELOG.md](api/CHANGELOG.md). Base path
 `/api/v1/marketing`. Success is `{ "data": ... }`, errors are `{ "error": { "code", "message", "fieldErrors"? } }`.
 Money is a decimal with 2 places plus `currency` (`59.90`, `"EUR"`) on the wire.
@@ -48,6 +48,8 @@ Money is a decimal with 2 places plus `currency` (`59.90`, `"EUR"`) on the wire.
 | --------------------------------------------------------------------------------------------------------------------- | --------------------- | -------------------------- | --------------------------------------------------------------------------------------------------- |
 | `POST /promotions`, `GET /promotions`, `GET/PATCH /promotions/{id}`, `POST /promotions/{id}/deactivate`               | Marketing back office | marketing manager          | 400 `invalid_input` / `invalid_id`, 401, 403, 404 `promotion_not_found`, 503 `identity_unavailable` |
 | `POST /discounts/codes`, `GET /discounts/codes`, `GET /discounts/codes/{id}`, `POST /discounts/codes/{id}/deactivate` | Marketing back office | marketing manager          | 400, 401, 403, 404 `code_not_found`, 409 `code_already_exists`, 503                                 |
+| `POST /experiments`, `GET /experiments`                                                                               | Marketing back office | marketing manager          | 400, 401, 403, 503                                                                                  |
+| `GET /experiments/{id}/assignment`, `POST /experiments/{id}/conversions`                                              | shop pages            | public                     | 400, 404                                                                                            |
 | `GET /promotions/active`                                                                                              | Storefront            | public                     | none                                                                                                |
 | `POST /discounts/validate`                                                                                            | Storefront checkout   | public                     | 400                                                                                                 |
 | `POST /newsletter/subscribe`                                                                                          | Storefront footer     | public (session optional)  | 400                                                                                                 |
@@ -65,7 +67,8 @@ that read (`list_active_promotions`, `list_promotions`, `check_cart_discount`), 
 ## Data and integrations
 
 Marketing uses the shared shop schema ([docs/commerce/README.md](../../../docs/commerce/README.md), "Pricing and
-campaigns"). Its own tables are `newsletter_subscriber` and `marketing_outbox_email`.
+campaigns"). Its own tables are `newsletter_subscriber`, `marketing_outbox_email`,
+`marketing_experiment` and `marketing_experiment_visitor`.
 
 | Table                                     | Marketing                                                                           |
 | ----------------------------------------- | ----------------------------------------------------------------------------------- |
