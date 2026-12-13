@@ -271,6 +271,7 @@ describe("GET /newsletter/outbox", () => {
         subject: "Please confirm",
         body: "…",
         subscriberId: "sub-1",
+        campaignId: null,
         sentAt: new Date("2026-12-09T10:00:00.000Z"),
       },
     ]);

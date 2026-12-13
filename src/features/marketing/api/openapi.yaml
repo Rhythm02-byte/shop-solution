@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Marketing module API (shop-solution)
-  version: 0.8.0
+  version: 0.9.0
   description: |
     What Marketing provides to other modules in shop-solution. Source of truth: change this file
     first, then the Zod schemas in src/features/marketing/schemas and the handlers.
@@ -505,6 +505,180 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
 
+  /campaigns:
+    post:
+      operationId: createCampaign
+      summary: Create a campaign draft (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [name, subject, body],
+                properties:
+                  {
+                    name: { type: string },
+                    subject: { type: string },
+                    body: { type: string },
+                  },
+              }
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    get:
+      operationId: listCampaigns
+      summary: List campaigns (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /campaigns/{id}:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    get:
+      operationId: getCampaign
+      summary: Get a campaign with the recipient count (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateCampaign
+      summary: Edit a draft (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [name, subject, body],
+                properties:
+                  {
+                    name: { type: string },
+                    subject: { type: string },
+                    body: { type: string },
+                  },
+              }
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /campaigns/{id}/send:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    post:
+      operationId: sendCampaign
+      summary: Send a draft to all subscribers (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /campaigns/{id}/schedule:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    post:
+      operationId: scheduleCampaign
+      summary: Schedule a draft (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [scheduledAt],
+                properties:
+                  { scheduledAt: { type: string, format: date-time } },
+              }
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: cancelCampaignSchedule
+      summary: Cancel a schedule (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /campaigns/send-due:
+    post:
+      operationId: sendDueCampaigns
+      summary: Send scheduled campaigns that are due (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
+  /campaigns/ai-draft:
+    post:
+      operationId: draftCampaignEmail
+      summary: Suggest subject and text (back office)
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [brief],
+                properties: { brief: { type: string } },
+              }
+      responses:
+        "200": { description: OK }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+
   /newsletter/subscribe:
     post:
       operationId: subscribeNewsletter
@@ -921,6 +1095,7 @@ components:
         minOrderTotal: { type: number, minimum: 0 }
         productIds: { type: array, items: { type: string } }
         categoryIds: { type: array, items: { type: string } }
+        campaignId: { type: string }
     DiscountCode:
       type: object
       required: [id, code, type, value, validFrom, uses, active]
@@ -964,7 +1139,7 @@ components:
       required: [id, kind, to, subject, body, subscriberId, sentAt]
       properties:
         id: { type: string }
-        kind: { type: string, enum: [confirmation] }
+        kind: { type: string, enum: [confirmation, campaign] }
         to: { type: string, format: email }
         subject: { type: string }
         body: { type: string }

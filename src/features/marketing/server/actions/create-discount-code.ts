@@ -1,5 +1,6 @@
 import "server-only";
 
+import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import {
@@ -40,6 +41,9 @@ export async function createDiscountCode(input: CreateDiscountCodeInput) {
             name: `Code ${input.code}`,
             ...valueColumns(input.type, input.value),
             automatic: false,
+            ...(input.campaignId
+              ? { campaign: { connect: { id: input.campaignId } } }
+              : {}),
             startsAt: new Date(input.validFrom),
             endsAt: input.validTo ? new Date(input.validTo) : null,
             products: {
@@ -64,6 +68,18 @@ export async function createDiscountCode(input: CreateDiscountCodeInput) {
       error.code === "P2002"
     )
       throw new DiscountCodeExistsError();
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    )
+      throw new z.ZodError([
+        {
+          code: "custom",
+          path: ["campaignId"],
+          message: "Unknown campaign ID.",
+          input: input.campaignId,
+        },
+      ]);
     throw error;
   }
 }

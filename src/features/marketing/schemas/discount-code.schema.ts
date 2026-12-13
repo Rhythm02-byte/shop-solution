@@ -40,6 +40,7 @@ export const discountCodeCreateSchema = z
     minOrderTotal: amount.optional(),
     productIds: scopeIdsSchema.optional(),
     categoryIds: scopeIdsSchema.optional(),
+    campaignId: z.string().trim().min(1).max(64).optional(),
   })
   .strict()
   .superRefine((input, ctx) => {

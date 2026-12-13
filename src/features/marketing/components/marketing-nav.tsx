@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/marketing/experiments", label: "A/B experiments" },
   { href: "/marketing/subscribers", label: "Subscribers" },
   { href: "/marketing/outbox", label: "Outbox" },
+  { href: "/marketing/campaigns", label: "Campaigns" },
 ];
 
 export function MarketingNav() {

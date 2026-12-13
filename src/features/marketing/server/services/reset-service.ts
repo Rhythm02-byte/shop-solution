@@ -46,6 +46,7 @@ export async function resetMarketingData() {
     keptCodes,
     keptPromotions,
     experiments,
+    campaigns,
   ] = await db.$transaction([
     db.marketingOutboxEmail.deleteMany(),
     db.newsletterSubscriber.deleteMany(),
@@ -56,6 +57,10 @@ export async function resetMarketingData() {
     db.promotion.updateMany({ data: { active: false } }),
     // Visitors go with their experiment (cascade).
     db.marketingExperiment.deleteMany(),
+    // Only campaigns made here that no promotion still points at; their email goes with them.
+    db.campaign.deleteMany({
+      where: { marketing: { isNot: null }, promotions: { none: {} } },
+    }),
   ]);
   return {
     deleted: {
@@ -64,6 +69,7 @@ export async function resetMarketingData() {
       newsletterSubscribers: subscribers.count,
       outboxEmails: outboxEmails.count,
       experiments: experiments.count,
+      campaigns: campaigns.count,
     },
     // Used by an order, so kept for the invoice but switched off.
     deactivated: {

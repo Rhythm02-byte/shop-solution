@@ -18,6 +18,7 @@ const FIELDS = [
   { name: "maxUsesPerCustomer", label: "Uses per customer", type: "number" },
   { name: "productIds", label: "Product IDs, comma separated", type: "text" },
   { name: "categoryIds", label: "Category IDs, comma separated", type: "text" },
+  { name: "campaignId", label: "Campaign ID (optional)", type: "text" },
 ];
 
 export function DiscountCodeForm() {
@@ -58,6 +59,7 @@ export function DiscountCodeForm() {
           maxUsesPerCustomer: number("maxUsesPerCustomer"),
           productIds: ids("productIds"),
           categoryIds: ids("categoryIds"),
+          campaignId: text("campaignId") || undefined,
         }),
       });
       const payload = await response.json().catch(() => null);

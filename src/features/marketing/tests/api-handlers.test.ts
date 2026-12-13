@@ -39,6 +39,7 @@ vi.mock("@/server/db", () => ({
     newsletterSubscriber: { deleteMany: vi.fn() },
     marketingOutboxEmail: { deleteMany: vi.fn() },
     marketingExperiment: { deleteMany: vi.fn() },
+    campaign: { deleteMany: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -324,6 +325,7 @@ describe("POST /reset", () => {
       { count: 0 },
       { count: 1 },
       { count: 4 },
+      { count: 5 },
     ] as never);
     const { status, body: res } = await json(
       await resetHandler(
@@ -340,6 +342,7 @@ describe("POST /reset", () => {
         newsletterSubscribers: 2,
         outboxEmails: 3,
         experiments: 4,
+        campaigns: 5,
       },
       deactivated: { promotions: 1, discountCodes: 0 },
     });

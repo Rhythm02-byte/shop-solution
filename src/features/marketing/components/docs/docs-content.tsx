@@ -448,6 +448,32 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
           />
         </div>
       );
+    case "campaigns":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            One email to every subscribed person. Emails are stored in the
+            outbox, not sent.
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              ["POST", `${api}/campaigns`, "Create a draft."],
+              ["GET", `${api}/campaigns`, "List."],
+              ["PATCH", `${api}/campaigns/{id}`, "Edit a draft."],
+              ["POST", `${api}/campaigns/{id}/send`, "Send now."],
+              ["POST", `${api}/campaigns/{id}/schedule`, "Send later."],
+              ["DELETE", `${api}/campaigns/{id}/schedule`, "Back to draft."],
+              ["POST", `${api}/campaigns/send-due`, "Send what is due."],
+              [
+                "POST",
+                `${api}/campaigns/ai-draft`,
+                "Suggest subject and text.",
+              ],
+            ]}
+          />
+        </div>
+      );
     case "discount-codes":
       return (
         <div className="space-y-10">

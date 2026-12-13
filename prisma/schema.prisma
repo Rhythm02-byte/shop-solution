@@ -594,6 +594,8 @@ model Campaign {
   startsAt   DateTime
   endsAt     DateTime?
   promotions Promotion[]
+  marketing  MarketingCampaign?
+  emails     MarketingOutboxEmail[]
 
   @@map("campaign")
 }
@@ -618,6 +620,7 @@ enum NewsletterSubscriberStatus {
 
 enum MarketingEmailKind {
   confirmation
+  campaign
 }
 
 // Newsletter sign-up with double opt-in (Marketing). Guests have only an email; customerId is
@@ -670,6 +673,27 @@ model MarketingExperimentVisitor {
   @@map("marketing_experiment_visitor")
 }
 
+// The email of a campaign. The shared campaign row holds its name and period.
+enum MarketingCampaignStatus {
+  draft
+  scheduled
+  sent
+}
+
+model MarketingCampaign {
+  campaignId  String                  @id
+  campaign    Campaign                @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  subject     String
+  body        String
+  status      MarketingCampaignStatus @default(draft)
+  scheduledAt DateTime?
+  sentAt      DateTime?
+  createdAt   DateTime                @default(now())
+
+  @@index([status, scheduledAt])
+  @@map("marketing_campaign")
+}
+
 // Marketing's emails are stored here instead of being sent to a mail server.
 model MarketingOutboxEmail {
   id           String                @id @default(cuid())
@@ -679,6 +703,8 @@ model MarketingOutboxEmail {
   body         String
   subscriberId String?
   subscriber   NewsletterSubscriber? @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  campaignId   String?
+  campaign     Campaign?             @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   sentAt       DateTime              @default(now())
 
   @@index([sentAt])

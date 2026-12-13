@@ -2,6 +2,15 @@
 
 Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/marketing`.
 
+## 0.9.0 (13 Dec 2026): campaigns
+
+Ported from the team repository. New table `marketing_campaign`; the outbox gets `campaignId` and the kind `campaign`.
+
+- Manager: create, edit, send, schedule and cancel campaigns; AI text suggestion (needs `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`).
+- A discount code can name a `campaignId`.
+- No scheduler: due campaigns go out with `POST /campaigns/send-due` (button on the screen).
+- Not included: sending to a CRM segment.
+
 ## 0.8.0 (13 Dec 2026): subscriber administration
 
 Ported from the team repository (MAR-18). No migration.
