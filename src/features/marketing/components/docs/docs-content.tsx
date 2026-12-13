@@ -478,8 +478,8 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
       return (
         <div className="space-y-10">
           <p className="leading-7 text-muted-foreground">
-            Checkout tells Marketing about orders. A campaign&apos;s discount code
-            wins over a clicked link; a link counts for 7 days.
+            Checkout tells Marketing about orders. A campaign&apos;s discount
+            code wins over a clicked link; a link counts for 7 days.
           </p>
           <Table
             headers={["Method", "Path", "What it does"]}
@@ -489,6 +489,21 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
                 `${api}/events`,
                 "order.placed or order.cancelled (202).",
               ],
+            ]}
+          />
+        </div>
+      );
+    case "reports":
+      return (
+        <div className="space-y-10">
+          <p className="leading-7 text-muted-foreground">
+            Emails, clicks, orders, revenue and discount per campaign. Cancelled
+            orders are left out.
+          </p>
+          <Table
+            headers={["Method", "Path", "What it does"]}
+            rows={[
+              ["GET", `${api}/campaigns/reports`, "All campaign reports."],
             ]}
           />
         </div>

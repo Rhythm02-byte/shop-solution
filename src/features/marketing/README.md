@@ -39,7 +39,7 @@ The check runs on the server for every back-office request and for the screen.
 ## Public contract
 
 Developer docs: `/docs/marketing` on the running site (source in `docs/` and `components/docs/`). Contract:
-[api/openapi.yaml](api/openapi.yaml) (0.10.0), also served at `/docs/marketing/openapi.yaml` and `/docs/marketing/openapi.json`; changelog:
+[api/openapi.yaml](api/openapi.yaml) (0.11.0), also served at `/docs/marketing/openapi.yaml` and `/docs/marketing/openapi.json`; changelog:
 [api/CHANGELOG.md](api/CHANGELOG.md). Base path
 `/api/v1/marketing`. Success is `{ "data": ... }`, errors are `{ "error": { "code", "message", "fieldErrors"? } }`.
 Money is a decimal with 2 places plus `currency` (`59.90`, `"EUR"`) on the wire.
@@ -53,6 +53,7 @@ Money is a decimal with 2 places plus `currency` (`59.90`, `"EUR"`) on the wire.
 | `GET /newsletter/subscribers`, `GET /newsletter/subscribers/export`                                                                                                             | Marketing back office                | marketing manager          | 401, 403, 503                                                                                       |
 | `POST/GET /campaigns`, `GET/PATCH /campaigns/{id}`, `POST /campaigns/{id}/send`, `POST/DELETE /campaigns/{id}/schedule`, `POST /campaigns/send-due`, `POST /campaigns/ai-draft` | Marketing back office                | marketing manager          | 400, 401, 403, 404, 409, 503                                                                        |
 | `POST /events`, `GET /m/c/{campaignId}`                                                                                                                                         | Storefront checkout, links in emails | public                     | 400                                                                                                 |
+| `GET /campaigns/reports`                                                                                                                                                        | Marketing back office                | marketing manager          | 401, 403, 503                                                                                       |
 | `GET /promotions/active`                                                                                                                                                        | Storefront                           | public                     | none                                                                                                |
 | `POST /discounts/validate`                                                                                                                                                      | Storefront checkout                  | public                     | 400                                                                                                 |
 | `POST /newsletter/subscribe`                                                                                                                                                    | Storefront footer                    | public (session optional)  | 400                                                                                                 |

@@ -2,6 +2,13 @@
 
 Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/marketing`.
 
+## 0.11.0 (13 Dec 2026): campaign reports
+
+Ported from the team repository. No migration.
+
+- Manager: `GET /campaigns/reports`, screen `/marketing/reports`.
+- Not included: email open counts.
+
 ## 0.10.0 (13 Dec 2026): campaign tracking and attribution
 
 New tables `marketing_campaign_click` and `marketing_attribution`.
