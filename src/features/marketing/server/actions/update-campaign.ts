@@ -8,7 +8,7 @@ import {
 } from "../../schemas/campaign.schema";
 import { invalidInput, ok, readJsonBody } from "../../utils/http";
 import { asManager } from "./api-handlers";
-import { notDraft, type IdContext } from "./campaign-responses";
+import { notEditable, type IdContext } from "./campaign-responses";
 import { getCampaign } from "./get-campaign";
 
 /** Only drafts change: a scheduled or sent email stays as it was approved. */
@@ -34,6 +34,6 @@ export function updateCampaignHandler(request: Request, context: IdContext) {
     const input = campaignInputSchema.safeParse(await readJsonBody(request));
     if (!input.success) return invalidInput(input.error);
     const campaign = id.success && (await updateCampaign(id.data, input.data));
-    return campaign ? ok(campaign) : notDraft();
+    return campaign ? ok(campaign) : notEditable();
   });
 }

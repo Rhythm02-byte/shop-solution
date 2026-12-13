@@ -40,7 +40,11 @@ export function sendCampaign(
         subscriberId: subscriber.id,
       })),
     });
-    return { id, status: "sent" as const, recipientCount: subscribers.length };
+    return {
+      campaignId: id,
+      status: "sent" as const,
+      recipientCount: subscribers.length,
+    };
   });
 }
 

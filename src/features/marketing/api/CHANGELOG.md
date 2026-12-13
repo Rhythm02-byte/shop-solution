@@ -2,6 +2,17 @@
 
 Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/marketing`.
 
+## 0.12.0 (13 Dec 2026): back-office screens from the team repository
+
+The screens of the team repository (sidebar, list pages, create pages, dialogs), in the shop's colours.
+New migration: `openedAt` on the outbox.
+
+- New: `GET /me`, `GET /outbox`, `GET /outbox/{id}`, `POST /outbox/{id}/open`,
+  `GET /campaigns/{id}/recipients/count`, `GET /campaigns/{id}/report`.
+- `limit` and `offset` on the code and subscriber lists; `status` on the campaign list.
+- Changed field names in reports (`emailsSent`, `uniqueClicks`, `discountGiven`, `opens`) and error codes
+  (`not_sendable`, `not_editable`, `not_schedulable`, `not_cancellable`).
+
 ## 0.11.0 (13 Dec 2026): campaign reports
 
 Ported from the team repository. No migration.

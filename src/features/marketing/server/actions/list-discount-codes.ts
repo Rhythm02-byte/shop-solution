@@ -13,7 +13,11 @@ import { invalidInput, ok } from "../../utils/http";
 import { asManager } from "./api-handlers";
 
 /** Newest start first. active=false also lists codes whose promotion was switched off. */
-export async function listDiscountCodes({ active }: DiscountCodeFilter) {
+export async function listDiscountCodes({
+  active,
+  limit,
+  offset,
+}: Partial<DiscountCodeFilter>) {
   const records = await db.discountCode.findMany({
     where:
       active === undefined
@@ -22,6 +26,8 @@ export async function listDiscountCodes({ active }: DiscountCodeFilter) {
           ? { active: true, promotion: { active: true } }
           : { OR: [{ active: false }, { promotion: { active: false } }] },
     include: discountCodeInclude,
+    skip: offset,
+    take: limit,
     orderBy: [{ promotion: { startsAt: "desc" } }, { id: "desc" }],
   });
   return records.map(toDiscountCodeDto);

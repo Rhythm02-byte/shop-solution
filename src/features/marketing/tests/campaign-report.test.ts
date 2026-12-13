@@ -33,12 +33,12 @@ describe("campaign reports", () => {
       { id: "o1", grandTotalMinor: 5990, discountTotalMinor: 500 },
     ]);
     expect((await listCampaignReports())[0]).toMatchObject({
-      emails: 3,
+      emailsSent: 3,
       clicks: 3,
-      uniqueClickers: 1,
+      uniqueClicks: 1,
       orders: 1,
       revenue: 59.9,
-      discount: 5,
+      discountGiven: 5,
     });
     expect(db.order.findMany.mock.calls[0][0].where.status).toEqual({
       not: "CANCELLED",

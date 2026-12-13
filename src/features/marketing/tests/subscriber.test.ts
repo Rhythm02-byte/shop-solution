@@ -36,7 +36,10 @@ describe("subscriber list", () => {
     expect(await response.text()).not.toContain("secret-token");
     expect(db.newsletterSubscriber.findMany.mock.calls[0][0].where).toEqual({
       status: "subscribed",
-      email: { contains: "ANA", mode: "insensitive" },
+      OR: [
+        { email: { contains: "ANA", mode: "insensitive" } },
+        { customerId: { contains: "ANA" } },
+      ],
     });
   });
 

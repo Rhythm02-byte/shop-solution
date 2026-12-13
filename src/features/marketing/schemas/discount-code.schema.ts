@@ -26,6 +26,7 @@ const dateTime = z.iso.datetime({
 
 export const discountCodeCreateSchema = z
   .object({
+    currency: z.literal("EUR", { error: "Only EUR is supported." }).optional(),
     code: z
       .string({ error: "Enter a code." })
       .trim()
@@ -66,6 +67,8 @@ export const discountCodeFilterSchema = z
       .enum(["true", "false"])
       .transform((value) => value === "true")
       .optional(),
+    limit: z.coerce.number().int().min(1).max(500).optional(),
+    offset: z.coerce.number().int().min(0).default(0),
   })
   .strict();
 

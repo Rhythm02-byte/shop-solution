@@ -1,5 +1,5 @@
 import { AccountNav } from "@/features/admin-identity";
-import { MarketingNav } from "@/features/marketing";
+import { OfficeShell } from "@/features/marketing";
 import { ProjectHeader } from "@/shared/components/project-header";
 
 export default function MarketingLayout({
@@ -8,8 +8,7 @@ export default function MarketingLayout({
   return (
     <>
       <ProjectHeader account={<AccountNav />} />
-      <MarketingNav />
-      {children}
+      <OfficeShell>{children}</OfficeShell>
     </>
   );
 }

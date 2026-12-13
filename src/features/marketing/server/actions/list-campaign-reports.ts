@@ -20,7 +20,7 @@ export async function listCampaignReports(id?: string) {
     db.marketingOutboxEmail.groupBy({
       by: ["campaignId"],
       where,
-      _count: { _all: true },
+      _count: { _all: true, openedAt: true },
     }),
     db.marketingCampaignClick.findMany({
       where,
@@ -50,13 +50,16 @@ export async function listCampaignReports(id?: string) {
       campaignId: c.campaignId,
       name: c.campaign.name,
       status: c.status,
-      emails:
+      sentAt: c.sentAt?.toISOString() ?? null,
+      emailsSent:
         emails.find((e) => e.campaignId === c.campaignId)?._count._all ?? 0,
+      opens:
+        emails.find((e) => e.campaignId === c.campaignId)?._count.openedAt ?? 0,
       clicks: own.length,
-      uniqueClickers: new Set(own.flatMap((k) => k.subscriberId ?? [])).size,
+      uniqueClicks: new Set(own.flatMap((k) => k.subscriberId ?? [])).size,
       orders: credited.length,
       revenue: sum("grandTotalMinor"),
-      discount: sum("discountTotalMinor"),
+      discountGiven: sum("discountTotalMinor"),
       currency: "EUR",
     };
   });

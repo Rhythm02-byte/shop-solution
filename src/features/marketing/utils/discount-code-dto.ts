@@ -26,6 +26,7 @@ export function toDiscountCodeDto(record: DiscountCodeRecord) {
     code: record.code,
     type: toRuleType(promotion.type),
     value: toJson(promotionValue(promotion)),
+    currency: promotion.currency ?? "EUR",
     validFrom: promotion.startsAt.toISOString(),
     validTo: promotion.endsAt?.toISOString() ?? null,
     minOrderTotal:

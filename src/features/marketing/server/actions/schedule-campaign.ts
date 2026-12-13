@@ -7,7 +7,8 @@ import {
 } from "../../schemas/campaign.schema";
 import { fail, invalidInput, ok, readJsonBody } from "../../utils/http";
 import { asManager } from "./api-handlers";
-import { notDraft, type IdContext } from "./campaign-responses";
+import { getCampaign } from "./get-campaign";
+import { notSchedulable, type IdContext } from "./campaign-responses";
 
 export async function scheduleCampaign(id: string, scheduledAt: Date) {
   const { count } = await db.marketingCampaign.updateMany({
@@ -34,7 +35,7 @@ export function scheduleCampaignHandler(request: Request, context: IdContext) {
     const done =
       id.success &&
       (await scheduleCampaign(id.data, new Date(input.data.scheduledAt)));
-    return done ? ok({ id: id.data, status: "scheduled" }) : notDraft();
+    return done ? ok(await getCampaign(id.data)) : notSchedulable();
   });
 }
 
@@ -43,7 +44,7 @@ export function cancelScheduleHandler(request: Request, context: IdContext) {
   return asManager(request, "promotions:write", async () => {
     const id = campaignIdSchema.safeParse((await context.params).id);
     return id.success && (await cancelSchedule(id.data))
-      ? ok({ id: id.data, status: "draft" })
-      : fail(409, "campaign_not_scheduled", "The campaign is not scheduled.");
+      ? ok(await getCampaign(id.data))
+      : fail(409, "not_cancellable", "The campaign is not scheduled.");
   });
 }

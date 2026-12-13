@@ -737,6 +737,7 @@ model MarketingOutboxEmail {
   campaignId   String?
   campaign     Campaign?             @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   sentAt       DateTime              @default(now())
+  openedAt     DateTime?
 
   @@index([sentAt])
   @@map("marketing_outbox_email")

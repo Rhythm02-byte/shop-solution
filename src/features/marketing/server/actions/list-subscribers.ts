@@ -10,17 +10,31 @@ import { subscribersToCsv } from "../../utils/subscriber-csv";
 import { asManager } from "./api-handlers";
 
 /** Newest first. Tokens stay on the server: they would let anyone unsubscribe a person. */
-export async function listSubscribers({ status, q }: SubscriberFilter) {
+export async function listSubscribers({
+  status,
+  q,
+  limit,
+  offset,
+}: Partial<SubscriberFilter>) {
   const records = await db.newsletterSubscriber.findMany({
     where: {
       status,
-      email: q ? { contains: q, mode: "insensitive" } : undefined,
+      OR: q
+        ? [
+            { email: { contains: q, mode: "insensitive" } },
+            { customerId: { contains: q } },
+          ]
+        : undefined,
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: offset,
+    take: limit,
   });
   return records.map((r) => ({
     id: r.id,
     email: r.email,
+    customerId: r.customerId ?? null,
+    unsubscribedAt: r.unsubscribedAt?.toISOString() ?? null,
     status: r.status,
     consentAt: r.consentAt?.toISOString() ?? null,
     createdAt: r.createdAt.toISOString(),
@@ -46,12 +60,17 @@ export function exportSubscribersHandler(request: Request) {
   return asManager(request, "promotions:read", async () => {
     const input = filterOf(request);
     if (!input.success) return invalidInput(input.error);
-    return new Response(subscribersToCsv(await listSubscribers(input.data)), {
-      headers: {
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="subscribers.csv"',
-        "Cache-Control": "no-store",
+    return new Response(
+      subscribersToCsv(
+        await listSubscribers({ status: input.data.status, q: input.data.q }),
+      ),
+      {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="subscribers.csv"',
+          "Cache-Control": "no-store",
+        },
       },
-    });
+    );
   });
 }
