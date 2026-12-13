@@ -50,6 +50,5 @@ export const outboxTexts = {
     "The marketing service is not available. Please try again later.",
   forbidden: "You do not have permission to view the Outbox.",
   notFound: "This email does not exist.",
-  searchHint: "Part of the recipient's email address",
   kind: { confirmation: "Confirmation", campaign: "Campaign" },
 } as const;

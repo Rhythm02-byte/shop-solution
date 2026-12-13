@@ -198,15 +198,8 @@ export function OutboxScreen() {
             <label className="font-medium" htmlFor="outbox-search">
               Recipient
             </label>
-            <p
-              className="text-sm text-[var(--color-muted)]"
-              id="outbox-search-hint"
-            >
-              {texts.searchHint}
-            </p>
             <div className="flex gap-[var(--space-2)]">
               <Input
-                aria-describedby="outbox-search-hint"
                 className={inputBox}
                 id="outbox-search"
                 onChange={(event) => setSearch(event.target.value)}
