@@ -5,9 +5,13 @@
 //   rounded half up to the cent; net = gross - VAT; totals are the sums of the lines;
 // - discounts are taken as stored (OrderDiscountAllocation.amountMinor), never recalculated;
 // - shipping is its own line at 19 %;
-// - the invoice must add up to exactly what the customer paid (Order.grandTotalMinor).
+// - the invoice must add up to exactly what the customer paid (Order.grandTotalMinor);
+// - Marketplace commission per product line: the line total incl. VAT after its discount
+//   x the seller's effective rate / 10000, rounded half up (Marketplace README, contract
+//   2.3.0). The shop keeps the commission; the seller is owed the rest (the payout).
 
 export const SHIPPING_TAX_RATE_BASIS_POINTS = 1900;
+export const MAX_COMMISSION_BASIS_POINTS = 10_000;
 
 /** a / b rounded half up, for a >= 0 and b > 0, in integers only (no float rounding). */
 export function divideHalfUp(a: number, b: number): number {
@@ -25,6 +29,20 @@ export function includedVatMinor(
   );
 }
 
+/** Commission on a VAT-inclusive line total, e.g. 5391 at 1000 bp -> 539. */
+export function commissionOfMinor(
+  grossMinor: number,
+  commissionBasisPoints: number,
+): number {
+  return divideHalfUp(grossMinor * commissionBasisPoints, 10_000);
+}
+
+/** The Marketplace seller of an order line and its effective rate (0 for internal shops). */
+export type LineSeller = {
+  sellerId: string;
+  commissionBasisPoints: number;
+};
+
 export type OrderLineForInvoice = {
   orderLineId: string;
   productName: string;
@@ -34,6 +52,8 @@ export type OrderLineForInvoice = {
   taxRateBasisPoints: number;
   /** Sum of the line's OrderDiscountAllocation.amountMinor (not reversed). */
   discountMinor: number;
+  /** Null or missing: no commission is recorded for the line (unknown). */
+  seller?: LineSeller | null;
 };
 
 export type OrderForInvoice = {
@@ -59,6 +79,14 @@ export type ComputedInvoiceLine = {
   grossMinor: number;
 };
 
+/** Commission recorded on one product line of the invoice (stored on its InvoiceLine). */
+export type ComputedCommission = {
+  lineNumber: number;
+  sellerId: string;
+  commissionBasisPoints: number;
+  commissionMinor: number;
+};
+
 export type ComputedInvoice = {
   number: string;
   currency: string;
@@ -66,6 +94,11 @@ export type ComputedInvoice = {
   taxMinor: number;
   grossMinor: number;
   lines: ComputedInvoiceLine[];
+  /**
+   * One entry per product line with a known seller rate (never shipping). Omitted when no
+   * line has one, e.g. an order line whose seller could not be read: commission unknown.
+   */
+  commissions?: ComputedCommission[];
 };
 
 export type InvoiceProblem = {
@@ -104,6 +137,14 @@ function lineOf(
   };
 }
 
+function validRate(seller: LineSeller) {
+  return (
+    seller.sellerId.length > 0 &&
+    cents(seller.commissionBasisPoints) &&
+    seller.commissionBasisPoints <= MAX_COMMISSION_BASIS_POINTS
+  );
+}
+
 export function computeInvoice(
   order: OrderForInvoice,
 ):
@@ -114,6 +155,7 @@ export function computeInvoice(
 
   if (order.lines.length === 0) return invalid("The order has no lines.");
   const lines: ComputedInvoiceLine[] = [];
+  const commissions: ComputedCommission[] = [];
   let lineDiscounts = 0;
 
   for (const line of order.lines) {
@@ -130,20 +172,33 @@ export function computeInvoice(
       return invalid(
         `The discount on order line ${line.orderLineId} is larger than the line.`,
       );
+    if (line.seller && !validRate(line.seller))
+      return invalid(
+        `The seller's commission rate on order line ${line.orderLineId} must be a whole number from 0 to ${MAX_COMMISSION_BASIS_POINTS} basis points.`,
+      );
     lineDiscounts += line.discountMinor;
     const description = line.variantLabel
       ? `${line.productName} (${line.variantLabel})`
       : line.productName;
-    lines.push(
-      lineOf(
-        lines.length + 1,
-        line.orderLineId,
-        description,
-        line.quantity,
-        line.taxRateBasisPoints,
-        lineAmount - line.discountMinor,
-      ),
+    const computed = lineOf(
+      lines.length + 1,
+      line.orderLineId,
+      description,
+      line.quantity,
+      line.taxRateBasisPoints,
+      lineAmount - line.discountMinor,
     );
+    lines.push(computed);
+    if (line.seller)
+      commissions.push({
+        lineNumber: computed.lineNumber,
+        sellerId: line.seller.sellerId,
+        commissionBasisPoints: line.seller.commissionBasisPoints,
+        commissionMinor: commissionOfMinor(
+          computed.grossMinor,
+          line.seller.commissionBasisPoints,
+        ),
+      });
   }
 
   const amounts = [
@@ -188,6 +243,7 @@ export function computeInvoice(
     taxMinor: sum((line) => line.taxMinor),
     grossMinor: sum((line) => line.grossMinor),
     lines,
+    ...(commissions.length > 0 && { commissions }),
   };
   if (invoice.grossMinor !== order.grandTotalMinor)
     return {
