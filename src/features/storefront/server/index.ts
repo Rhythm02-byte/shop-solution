@@ -6,6 +6,7 @@ export { placeOrderHandler } from "./actions/order-api";
 export { simulateFailedAttemptHandler } from "./actions/simulate-failed-attempt";
 export { getWorkspacesHandler } from "./actions/workspaces-api";
 export { getCatalogProduct } from "./actions/get-catalog-product";
+export { listBoughtTogether } from "./actions/list-bought-together";
 export {
   loadCustomerCart,
   syncCustomerCart,

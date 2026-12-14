@@ -32,12 +32,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProductGallery from "@/features/storefront/components/ProductGallery";
 import RelatedProducts from "@/features/storefront/components/RelatedProducts";
+import BoughtTogether from "@/features/storefront/components/BoughtTogether";
 import ProductPurchasePanel from "@/features/storefront/components/ProductPurchasePanel";
 import ProductDeliveryInfo from "@/features/storefront/components/ProductDeliveryInfo";
 import ProductInfoSections from "@/features/storefront/components/ProductInfoSections";
 import { ProductSelectionProvider } from "@/features/storefront/components/ProductSelectionContext";
 import ShareButton from "@/features/storefront/components/ShareButton";
-import { getCatalogProduct } from "@/features/storefront/server";
+import {
+  getCatalogProduct,
+  listBoughtTogether,
+} from "@/features/storefront/server";
+import { listCategories } from "@/features/marketplace/server";
 import {
   mockProducts,
   getProductById,
@@ -53,6 +58,17 @@ export const revalidate = 0;
 
 export function generateStaticParams() {
   return mockProducts.map((product) => ({ productId: product.productId }));
+}
+
+/** Marketplace category slug → display name; empty if categories fail to load. */
+async function loadCategoryNames(): Promise<Record<string, string>> {
+  try {
+    const categories = await listCategories();
+    return Object.fromEntries(categories.map((c) => [c.slug, c.name]));
+  } catch (error) {
+    console.error("[storefront] listCategories failed", error);
+    return {};
+  }
 }
 
 async function loadProduct(productId: string): Promise<Product | null> {
@@ -85,6 +101,11 @@ export default async function ProductDetailPage(props: {
   const product = await loadProduct(productId);
 
   if (!product) notFound();
+
+  const [categoryNames, boughtTogether] = await Promise.all([
+    loadCategoryNames(),
+    listBoughtTogether(product.productId),
+  ]);
 
   const discountPercent =
     product.originalPrice && product.originalPrice > product.price
@@ -227,6 +248,15 @@ export default async function ProductDetailPage(props: {
       <RelatedProducts
         productId={product.productId}
         productName={product.name}
+        categoryNames={categoryNames}
+      />
+
+      {/* ── Bought together: hidden when there is no purchase evidence ── */}
+      <BoughtTogether
+        products={boughtTogether.map((item) => ({
+          ...item,
+          category: categoryNames[item.category] ?? item.category,
+        }))}
       />
     </div>
   );

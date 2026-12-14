@@ -1,6 +1,7 @@
 import "server-only";
 import { handleDiscoveryRequest } from "@/features/search-recommendations/server";
 import type { ProductCardData } from "@/features/storefront/components/ProductCard";
+import type { SearchFilters } from "@/features/storefront/schemas/catalog-search.schema";
 
 type SearchItem = {
   productId: string;
@@ -18,7 +19,11 @@ type SearchItem = {
  */
 export async function searchCatalog(
   query: string,
-  options: { category?: string; page?: number; pageSize?: number } = {},
+  options: {
+    category?: string;
+    page?: number;
+    pageSize?: number;
+  } & SearchFilters = {},
 ): Promise<
   | {
       status: "ok";
@@ -34,6 +39,11 @@ export async function searchCatalog(
     page: String(options.page ?? 1),
   });
   if (options.category) params.set("category", options.category);
+  if (options.sort) params.set("sort", options.sort);
+  if (options.minPriceMinor !== undefined)
+    params.set("minPriceMinor", String(options.minPriceMinor));
+  if (options.maxPriceMinor !== undefined)
+    params.set("maxPriceMinor", String(options.maxPriceMinor));
   const response = await handleDiscoveryRequest(
     "search",
     new Request(`http://localhost/api/v1/search?${params}`),

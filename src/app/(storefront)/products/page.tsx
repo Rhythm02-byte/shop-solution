@@ -4,6 +4,8 @@
  * Route: /products                  all products, 24 per page (`?page=`)
  *        /products?category=        one Marketplace category (slug or name)
  *        /products?q=               text search through Search & Recommendations
+ *        /products?q=&sort=&minPrice=&maxPrice=
+ *                                   search results sorted / limited by price (euros)
  *
  * Data source: Marketplace only. Browsing reads Marketplace's public offers
  * fresh on every request (`listCatalogProducts`), so new listings, prices and
@@ -26,6 +28,12 @@ import {
   listCatalogProducts,
 } from "@/features/storefront/server/actions/list-catalog-products";
 import { searchCatalog } from "@/features/storefront/server/services/catalog-search";
+import { getSearchPriceRange } from "@/features/storefront/server/actions/get-search-price-range";
+import SearchFilters from "@/features/storefront/components/SearchFilters";
+import {
+  parseSearchFilters,
+  type SearchFilters as Filters,
+} from "@/features/storefront/schemas/catalog-search.schema";
 import { ROUTES } from "@/features/storefront/utils/routes";
 
 export const metadata: Metadata = {
@@ -38,10 +46,17 @@ function catalogueHref(params: {
   q?: string;
   category?: string;
   page?: number;
+  filters?: Filters;
 }): string {
   const search = new URLSearchParams();
   if (params.q) search.set("q", params.q);
   if (params.category) search.set("category", params.category);
+  const f = params.filters ?? {};
+  if (f.sort) search.set("sort", f.sort);
+  if (f.minPriceMinor !== undefined)
+    search.set("minPrice", (f.minPriceMinor / 100).toFixed(2));
+  if (f.maxPriceMinor !== undefined)
+    search.set("maxPrice", (f.maxPriceMinor / 100).toFixed(2));
   if (params.page && params.page > 1) search.set("page", String(params.page));
   const query = search.toString();
   return query ? `${ROUTES.catalogue}?${query}` : ROUTES.catalogue;
@@ -154,8 +169,20 @@ function FilterLink({
 export default async function ProductsPage(props: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { category, simulate, q, page: pageParam } = await props.searchParams;
+  const {
+    category,
+    simulate,
+    q,
+    page: pageParam,
+    sort,
+    minPrice,
+    maxPrice,
+  } = await props.searchParams;
   const query = typeof q === "string" ? q.trim() : "";
+  // Sort and price filters apply to search results only.
+  const filters: Filters =
+    query.length > 0 ? parseSearchFilters({ sort, minPrice, maxPrice }) : {};
+  const hasFilters = Object.keys(filters).length > 0;
   const parsedPage = typeof pageParam === "string" ? Number(pageParam) : 1;
   const page = Number.isInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
 
@@ -187,12 +214,18 @@ export default async function ProductsPage(props: {
   let products: (ProductCardData & { offerId: string })[] = [];
   let total = 0;
   let pageCount = 1;
+  let priceRange: Awaited<ReturnType<typeof getSearchPriceRange>> = null;
   if (!hasError && simulate !== "empty" && !unknownCategory) {
     if (query.length > 0) {
-      const result = await searchCatalog(query, {
-        page,
-        pageSize: CATALOG_PAGE_SIZE,
-      });
+      const [result, range] = await Promise.all([
+        searchCatalog(query, {
+          page,
+          pageSize: CATALOG_PAGE_SIZE,
+          ...filters,
+        }),
+        getSearchPriceRange(query),
+      ]);
+      priceRange = range;
       if (result.status === "ok") {
         products = result.items.map((item) => ({
           ...item,
@@ -222,6 +255,7 @@ export default async function ProductsPage(props: {
       q: query || undefined,
       category: activeCategory?.slug,
       page: n,
+      filters,
     });
   const firstShown = (page - 1) * CATALOG_PAGE_SIZE + 1;
   const lastShown = firstShown + products.length - 1;
@@ -282,6 +316,14 @@ export default async function ProductsPage(props: {
         )}
       </nav>
 
+      {query.length > 0 && !hasError && (
+        <SearchFilters
+          query={query}
+          filters={filters}
+          priceRange={priceRange}
+        />
+      )}
+
       <section
         aria-labelledby="results-heading"
         className="flex flex-col gap-4"
@@ -341,7 +383,9 @@ export default async function ProductsPage(props: {
             style={{ color: "var(--color-text-muted)" }}
           >
             {query.length > 0
-              ? `No products matched “${query}”.`
+              ? hasFilters
+                ? `No products matched “${query}” with these filters.`
+                : `No products matched “${query}”.`
               : requested.length > 0
                 ? "No products in this category yet."
                 : "No products available at the moment."}

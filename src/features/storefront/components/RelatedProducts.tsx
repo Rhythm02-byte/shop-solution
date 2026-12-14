@@ -33,11 +33,15 @@ export const RELATED_PRODUCTS_LIMIT = 4;
  * Recommendation item → card data. Recommendations carry `sellerId` only, so
  * no seller name is shown; Marketplace data can fill it in once connected.
  */
-function toCardData(item: RecommendationItem): ProductCardData {
+function toCardData(
+  item: RecommendationItem,
+  categoryNames: Readonly<Record<string, string>>,
+): ProductCardData {
   return {
     productId: item.productId,
     name: item.name,
-    category: item.category,
+    // The API returns the Marketplace category slug; show its display name.
+    category: categoryNames[item.category] ?? item.category,
     price: minorToMajor(item.priceMinor),
     images: imagesForRecommendation(item.name, item.imageUrls, mockProducts),
     inStock: item.availability === "in_stock",
@@ -122,9 +126,12 @@ function RelatedProductsSkeleton() {
 export default function RelatedProducts({
   productId,
   productName,
+  categoryNames = {},
 }: {
   productId: string;
   productName: string;
+  /** Marketplace category slug → display name. */
+  categoryNames?: Readonly<Record<string, string>>;
 }) {
   const [state, setState] = useState<{
     productId: string;
@@ -196,7 +203,10 @@ export default function RelatedProducts({
       <ul className="product-grid">
         {result.items.map((item) => (
           <li key={item.offerId}>
-            <ProductCard product={toCardData(item)} showAvailability />
+            <ProductCard
+              product={toCardData(item, categoryNames)}
+              showAvailability
+            />
           </li>
         ))}
       </ul>
