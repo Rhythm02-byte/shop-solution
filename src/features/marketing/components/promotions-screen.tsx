@@ -15,7 +15,7 @@ import { PromotionForm } from "./promotion-form";
 
 const ACCESS_MESSAGES = {
   401: "Log in with the shared shop login to manage promotions.",
-  403: "Your account does not have the marketing_manager permission. Ask Admin & Identity to grant it.",
+  403: "Your account needs the marketing_manager or marketing_staff role. Ask an admin to grant it on /admin/users.",
   503: "Could not check your login right now. Reload the page in a moment.",
 };
 
@@ -40,11 +40,7 @@ function scopeText(productIds: string[], categoryIds: string[]) {
 /** /marketing/promotions: the back-office screen for story step j. */
 export async function PromotionsScreen() {
   const requestHeaders = await headers();
-  const access = await checkMarketingManager(
-    new Request("http://internal/marketing/promotions", {
-      headers: requestHeaders,
-    }),
-  );
+  const access = await checkMarketingManager(requestHeaders, "promotions:read");
 
   return (
     <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6 px-5 py-8 sm:px-8 sm:py-12">

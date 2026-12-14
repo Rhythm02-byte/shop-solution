@@ -616,8 +616,8 @@ ${json({
               ],
               [
                 "Admin & Identity",
-                "Login and the marketing_manager permission.",
-                "Permission name to confirm.",
+                "Shared login; promotions:read and promotions:write.",
+                "Done (roles marketing_manager, marketing_staff).",
               ],
               [
                 "Catalog",
@@ -713,7 +713,7 @@ const tools = await client.tools();`}
               [
                 "403",
                 "forbidden",
-                "The marketing_manager permission is missing.",
+                "The promotions:read or promotions:write permission is missing.",
               ],
               ["404", "promotion_not_found", "No promotion with that id."],
               [
