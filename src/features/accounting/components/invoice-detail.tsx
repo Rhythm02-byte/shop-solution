@@ -6,6 +6,7 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
+import type { InvoiceCommission } from "../types/commission";
 import type { Invoice } from "../types/invoice";
 import { formatMinor } from "../utils/money";
 import { PAYMENT_STATUS_LABEL } from "../utils/payment-status";
@@ -44,12 +45,112 @@ function Th({ children, end }: { children: React.ReactNode; end?: boolean }) {
   );
 }
 
+function ratePercent(percent: number | null) {
+  if (percent === null) return "mixed";
+  return `${percent.toLocaleString("en-GB", { maximumFractionDigits: 2 })} %`;
+}
+
+/** Marketplace commission on the invoice: shop-internal, never on the customer's PDF. */
+function CommissionSection({
+  commission,
+  money,
+}: {
+  commission: InvoiceCommission;
+  money: (minor: number | null) => string;
+}) {
+  const unknown =
+    commission.linesWithoutRate > 0 ? (
+      <p className="text-sm text-muted-foreground">
+        {commission.linesWithoutRate === 1
+          ? "1 product line has"
+          : `${commission.linesWithoutRate} product lines have`}{" "}
+        no recorded commission rate (invoiced before commissions were recorded),
+        so their commission is unknown.
+      </p>
+    ) : null;
+  return (
+    <section aria-labelledby="commission-title" className="grid gap-2">
+      <h3 id="commission-title" className="font-semibold">
+        Marketplace commission
+      </h3>
+      <p className="text-sm text-muted-foreground">
+        The seller&apos;s rate when the invoice was issued (internal shops pay
+        none), on each line&apos;s total incl. VAT after its discount, rounded
+        half up. The shop keeps the commission and owes the seller the payout.
+        Shop-internal: not shown to the customer.
+      </p>
+      {commission.sellers.length === 0 ? (
+        (unknown ?? (
+          <p className="text-sm text-muted-foreground">
+            No Marketplace seller on this invoice.
+          </p>
+        ))
+      ) : (
+        <>
+          <div
+            role="region"
+            aria-label="Commission per seller"
+            tabIndex={0}
+            className="overflow-x-auto rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <caption className="sr-only">
+                Commission and payout per seller on this invoice.
+              </caption>
+              <thead className="border-b text-muted-foreground">
+                <tr>
+                  <Th>Seller</Th>
+                  <Th end>Rate</Th>
+                  <Th end>Sales incl. VAT</Th>
+                  <Th end>Commission</Th>
+                  <Th end>Payout to seller</Th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {commission.sellers.map((seller) => (
+                  <tr
+                    key={`${seller.sellerId}-${seller.currency}`}
+                    className="border-b"
+                  >
+                    <td className="py-2 pr-4 font-medium">
+                      {seller.sellerName ?? seller.sellerId}
+                      <span className="block font-mono text-xs font-normal text-muted-foreground">
+                        {seller.sellerId}
+                      </span>
+                    </td>
+                    <td className="py-2 pr-4 text-right">
+                      {ratePercent(seller.commissionRatePercent)}
+                    </td>
+                    <td className="py-2 pr-4 text-right">
+                      {money(seller.salesMinor)}
+                    </td>
+                    <td className="py-2 pr-4 text-right">
+                      {money(seller.commissionMinor)}
+                    </td>
+                    <td className="py-2 text-right font-medium">
+                      {money(seller.payoutMinor)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {unknown}
+        </>
+      )}
+    </section>
+  );
+}
+
 export function InvoiceDetail({
   invoice,
   mayWrite = false,
+  commission = null,
 }: {
   invoice: Invoice;
   mayWrite?: boolean;
+  /** Staff only; null when it could not be read. */
+  commission?: InvoiceCommission | null;
 }) {
   const money = (minor: number | null) =>
     minor === null ? "–" : formatMinor(minor, invoice.currency);
@@ -211,6 +312,10 @@ export function InvoiceDetail({
             </ul>
           )}
         </section>
+
+        {commission && (
+          <CommissionSection commission={commission} money={money} />
+        )}
 
         {invoice.checkoutVatMinor !== invoice.vatTotalMinor && (
           <p className="rounded-md border border-border-emphasis p-3 text-sm">
