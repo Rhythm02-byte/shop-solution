@@ -20,7 +20,7 @@ Follow the [repository setup](../../../README.md#local-setup), then:
 ```sh
 # .env
 MARKETPLACE_MODERATOR_EMAILS="you@example.com"   # may approve shops and offers
-MARKETPLACE_IMAGE_DIR=""                          # empty: .data/marketplace-images
+MARKETPLACE_IMAGE_DIR=""                          # only without UPLOADTHING_TOKEN; empty: .data/marketplace-images
 ```
 
 ### Sample data
@@ -36,7 +36,7 @@ This adds 8 categories and 12 verified shops with 96 approved products, includin
 - It only runs when `DATABASE_URL` points at localhost, and never with `NODE_ENV=production`.
 - It can run again: existing sample shops and products are skipped and other data is left alone.
 - Sign in at `/seller` as `seed-seller-01@example.test` to `seed-seller-12@example.test` with your `MARKETPLACE_SEED_PASSWORD`. Changing the variable later does not change existing accounts.
-- Image files stay in the local image directory, so each developer seeds their own database.
+- Image files go to UploadThing when `UPLOADTHING_TOKEN` is set, otherwise to the local image directory. Each developer seeds their own database.
 
 ### Your own shop
 
@@ -44,17 +44,17 @@ Open `/seller`, create an account, set up a shop and list a product. Listing nee
 
 To make the listing public, sign in as a moderator and call `POST /api/v1/marketplace/sellers/{sellerId}/approve` and `POST /api/v1/marketplace/offers/{offerId}/approve`. The offer then appears in `GET /api/v1/marketplace/catalog/offers`.
 
-| Variable                       | Purpose                                                                                         |
-| ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `MARKETPLACE_MODERATOR_EMAILS` | Interim: comma-separated e-mails that may verify shops and moderate offers.                     |
-| `MARKETPLACE_SEED_PASSWORD`    | Local only: password of the sample sellers created by `pnpm marketplace:seed`. Never commit it. |
-| `MARKETPLACE_IMAGE_DIR`        | Interim local directory for image bytes. Defaults to `.data/marketplace-images` (ignored).      |
+| Variable                       | Purpose                                                                                                                           |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `MARKETPLACE_MODERATOR_EMAILS` | Interim: comma-separated e-mails that may verify shops and moderate offers.                                                       |
+| `MARKETPLACE_SEED_PASSWORD`    | Local only: password of the sample sellers created by `pnpm marketplace:seed`. Never commit it.                                   |
+| `MARKETPLACE_IMAGE_DIR`        | Development only, without `UPLOADTHING_TOKEN`: local directory for image bytes. Defaults to `.data/marketplace-images` (ignored). |
 
 Configure UploadThing before creating a listing. See the [upload setup](../../../docs/uploads.md). In the creation form, choose up to four product photos, each up to 8 MB, and wait for the previews. Move or remove photos before submitting. The first photo is the main image.
 
 The creation action verifies the upload callback proof against the signed-in uploader and saves `serverData.url` in `OfferImage.url` along with the image metadata. The catalog and dashboard use that URL when present and fall back to the existing storage-key route for local images. UploadThing photo URLs can be viewed by anyone who has the link. Removing a preview or abandoning the form leaves the uploaded file on UploadThing.
 
-The local upload endpoint still serves existing API clients, product edits and variation-specific images.
+The upload endpoint (`POST /api/v1/marketplace/sellers/{sellerId}/images`) still serves API clients, product edits and variation-specific images. It stores the bytes on UploadThing under the image key, and `GET /api/v1/marketplace/images/{imageKey}` reads them back after the usual visibility check. Production requires `UPLOADTHING_TOKEN`; without it the local directory is used, which suits development only.
 
 ## Public contract
 
@@ -165,7 +165,7 @@ Each is in one place, so it can be swapped without touching callers.
 | Session       | `server/access.ts` calls `@/server/auth` directly                                                               | Follow-up: `readShopActor` is available now                                                  |
 | Moderators    | E-mails in `MARKETPLACE_MODERATOR_EMAILS` (`permissionsFor`)                                                    | Follow-up: `checkShopPermission` with `sellers:verify` and `offers:approve` is available now |
 | Login UI      | A sign-in and sign-up card on `/seller` using Admin & Identity's `authClient` (`components/seller-sign-in.tsx`) | Follow-up: the shared `/login` page is available now                                         |
-| Image storage | Local disk (`server/repositories/image-store.ts`, `MARKETPLACE_IMAGE_DIR`)                                      | The class picks object storage                                                               |
+| Image storage | UploadThing by `customId` (`server/repositories/image-store.ts`); local disk in development without a token     | Uploads move to the UploadThing client flow everywhere                                       |
 
 ### Open decisions
 

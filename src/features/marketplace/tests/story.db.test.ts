@@ -78,6 +78,7 @@ describe.skipIf(!url)("Marketplace story against PostgreSQL", () => {
     vi.stubEnv("BETTER_AUTH_SECRET", "test-only-secret-not-used-elsewhere-01");
     vi.stubEnv("MARKETPLACE_MODERATOR_EMAILS", moderator);
     vi.stubEnv("MARKETPLACE_IMAGE_DIR", imageDir);
+    vi.stubEnv("UPLOADTHING_TOKEN", ""); // keep test images on local disk
     ({ db } = await import("@/server/db"));
     ({ auth } = await import("@/server/auth"));
     ({ marketplaceRoutes: routes } = await import("../server"));
