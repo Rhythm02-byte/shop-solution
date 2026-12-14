@@ -562,20 +562,28 @@ model Invoice {
 }
 
 model InvoiceLine {
-  invoiceId          String
-  orderId            String
-  invoice            Invoice    @relation(fields: [invoiceId, orderId], references: [id, orderId], onDelete: Restrict)
-  lineNumber         Int
-  orderLineId        String?
-  orderLine          OrderLine? @relation(fields: [orderLineId, orderId], references: [id, orderId], onDelete: Restrict)
-  description        String
-  quantity           Int
-  taxRateBasisPoints Int
-  netMinor           Int
-  taxMinor           Int
-  grossMinor         Int
+  invoiceId             String
+  orderId               String
+  invoice               Invoice    @relation(fields: [invoiceId, orderId], references: [id, orderId], onDelete: Restrict)
+  lineNumber            Int
+  orderLineId           String?
+  orderLine             OrderLine? @relation(fields: [orderLineId, orderId], references: [id, orderId], onDelete: Restrict)
+  description           String
+  quantity              Int
+  taxRateBasisPoints    Int
+  netMinor              Int
+  taxMinor              Int
+  grossMinor            Int
+  // Marketplace commission, recorded when Accounting issues the invoice: the seller of
+  // the order line and its effective rate then (Marketplace: 0 for internal shops).
+  // commissionMinor = grossMinor x rate / 10000, rounded half up. Null on the shipping
+  // line and on invoices issued before contract 2.3.0 (rate unknown).
+  sellerId              String?
+  commissionBasisPoints Int?
+  commissionMinor       Int?
 
   @@id([invoiceId, lineNumber])
+  @@index([sellerId])
   @@map("invoice_line")
 }
 
