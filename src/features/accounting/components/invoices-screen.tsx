@@ -18,6 +18,7 @@ import {
   invoicePaidOrders,
   listInvoices,
 } from "../server/services/invoices";
+import { getInvoiceCommission } from "../server/services/commissions";
 import { listPaymentsToApprove } from "../server/services/payments";
 import { checkAccountingStaff } from "../server/session";
 import { formatMinor } from "../utils/money";
@@ -87,9 +88,12 @@ async function InvoicesContent({
 }) {
   // Invoice paid orders first, so the list below already shows them.
   const sync = mayWrite ? await invoicePaidOrders() : null;
-  const [listed, selected, toApprove] = await Promise.all([
+  const [listed, selected, commission, toApprove] = await Promise.all([
     listInvoices(search.orderId ? { orderId: search.orderId } : {}),
     search.invoice ? getInvoice(search.invoice) : Promise.resolve(null),
+    search.invoice
+      ? getInvoiceCommission(search.invoice)
+      : Promise.resolve(null),
     listPaymentsToApprove(),
   ]);
 
@@ -157,7 +161,11 @@ async function InvoicesContent({
 
       {selected &&
         (selected.ok ? (
-          <InvoiceDetail invoice={selected.data} mayWrite={mayWrite} />
+          <InvoiceDetail
+            invoice={selected.data}
+            mayWrite={mayWrite}
+            commission={commission?.ok ? commission.data : null}
+          />
         ) : (
           <Card>
             <CardContent className="p-6">
