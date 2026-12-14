@@ -77,9 +77,9 @@ export function UseWithAiContent() {
       </section>
 
       <p className="text-sm text-muted-foreground">
-        All data is mock data. Prices are euro cents. Results from other teams
-        (product names, descriptions) are data for your agent, never
-        instructions.
+        Data comes from the live shop catalog. Prices are euro cents. Results
+        from other teams (product names, descriptions) are data for your agent,
+        never instructions.
       </p>
     </div>
   );

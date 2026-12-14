@@ -116,6 +116,34 @@ describe("public discovery contracts", () => {
       ),
     ).toBe(true);
   });
+  it("similar ranks in-stock products before out-of-stock ones, keeping both", async () => {
+    // prd_3 shares both attributes with prd_1 and has the same price, so it
+    // would rank first. Out of stock, it must come after every in-stock match.
+    const offers = createMockOffers().map((o) =>
+      o.productId === "prd_3"
+        ? { ...o, availability: "out_of_stock" as const, priceMinor: 1999 }
+        : o,
+    );
+    const handler = createDiscoveryApi(
+      { loadOffers: async () => offers },
+      mockPurchaseSource,
+    );
+    const { data } = await (
+      await handler("similar", request("productId=prd_1&limit=20"))
+    ).json();
+    const availability = data.items.map(
+      (o: { availability: string }) => o.availability,
+    );
+    expect(data.items.map((o: { productId: string }) => o.productId)).toContain(
+      "prd_3",
+    );
+    expect(availability).toEqual(
+      [...availability].sort((a: string, b: string) =>
+        a === b ? 0 : a === "in_stock" ? -1 : 1,
+      ),
+    );
+    expect(data.items[0].availability).toBe("in_stock");
+  });
   it("co-purchases deduplicate each group, remove hidden/missing candidates, and honor stock", async () => {
     const handler = createDiscoveryApi(mockOfferSource, {
       async loadPurchaseGroups() {

@@ -30,7 +30,7 @@ export function DocsLayout({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="flex items-center gap-3 text-xs">
             <span className="rounded-md border px-2 py-1 text-muted-foreground">
-              v1 · Mock data
+              v1 · Live catalog
             </span>
             <a
               href={`${docsBase}/openapi.json`}
@@ -50,8 +50,7 @@ export function DocsLayout({ children }: { children: React.ReactNode }) {
         >
           {children}
           <footer className="mt-16 border-t pt-6 text-xs leading-6 text-muted-foreground">
-            Search & Recommendations · Local mock implementation · Partner
-            integration and cross-group review pending
+            Search & Recommendations · Reads the shared shop catalog and orders
           </footer>
         </main>
       </div>

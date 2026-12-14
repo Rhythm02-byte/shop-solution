@@ -17,7 +17,7 @@ A thin MCP server in front of our Search API, written with the official MCP Pyth
 | `facets`       | `GET /api/v1/search/facets`               | count products per category, seller, stock |
 | `autocomplete` | `GET /api/v1/search/autocomplete`         | complete a product name, get its ID        |
 | `similar`      | `GET /api/v1/recommendations/similar`     | find alternatives to a product             |
-| `also_bought`  | `GET /api/v1/recommendations/also-bought` | find products bought together (synthetic)  |
+| `also_bought`  | `GET /api/v1/recommendations/also-bought` | find products bought together              |
 
 Resource: `erp://search-recommendations/openapi`, the contract in [docs/search-recommendations/openapi.yaml](../../docs/search-recommendations/openapi.yaml).
 

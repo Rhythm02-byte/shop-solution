@@ -33,10 +33,10 @@ export function McpDocsContent({ slug }: { slug: string }) {
           <code>erp://search-recommendations/openapi</code>.
         </p>
         <p>
-          Products are mock records. Co-purchase evidence is synthetic.
-          Similarity is never substituted for absent purchase evidence. Prices
-          are integer EUR cents; active out-of-stock products are included
-          unless you filter them.
+          Products come from the live shop catalog. Co-purchase evidence comes
+          from paid shop orders. Similarity is never substituted for absent
+          purchase evidence. Prices are integer EUR cents; active out-of-stock
+          products are included unless you filter them.
         </p>
         <p>
           <Link
@@ -207,8 +207,9 @@ python agent.py "Find in-stock wireless products under €25."`}</pre>
           productId from search results.
         </li>
         <li>
-          <strong>Empty also-bought:</strong> no qualifying synthetic purchase
-          evidence exists. This does not mean similar products are unavailable.
+          <strong>Empty also-bought:</strong> no paid order contains this
+          product together with another one. This does not mean similar products
+          are unavailable.
         </li>
         <li>
           <strong>503 / timeout:</strong> an API dependency or connection is

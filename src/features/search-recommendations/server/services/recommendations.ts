@@ -16,6 +16,8 @@ export function similar(snapshot: CatalogSnapshot, q: RecommendationQuery) {
   const source = sourceProduct(snapshot, q.productId);
   const shared = (attrs: Readonly<Record<string, string>>) =>
     Object.entries(source.attributes).filter(([k, v]) => attrs[k] === v).length;
+  const outOfStock = (o: { availability: string }) =>
+    o.availability === "out_of_stock" ? 1 : 0;
   return {
     items: snapshot.offers
       .filter(
@@ -26,6 +28,7 @@ export function similar(snapshot: CatalogSnapshot, q: RecommendationQuery) {
       )
       .sort(
         (a, b) =>
+          outOfStock(a) - outOfStock(b) ||
           shared(b.attributes) - shared(a.attributes) ||
           Math.abs(a.priceMinor - source.priceMinor) -
             Math.abs(b.priceMinor - source.priceMinor) ||

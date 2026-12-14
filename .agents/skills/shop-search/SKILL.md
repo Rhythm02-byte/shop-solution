@@ -64,7 +64,7 @@ Example: `GET http://localhost:3000/api/v1/search/autocomplete?q=wire`
 
 ### GET /api/v1/recommendations/similar
 
-Find alternatives to an active product, e.g. productId="prd_1" from search. Ranks same-category products by shared attributes and price difference, excluding the source. Missing or hidden source returns 404. Returns items, possibly empty. Not purchase evidence.
+Find alternatives to an active product, e.g. productId="prd_1" from search. Ranks same-category products in stock first, then by shared attributes and price difference, excluding the source. Missing or hidden source returns 404. Returns items, possibly empty. Not purchase evidence.
 
 - `productId` (string, required): Active source product identifier, 1–128 characters.
 - `availability` (enum): in_stock or out_of_stock. Omit to include both.

@@ -276,7 +276,7 @@ console.log(result.data);`,
             </ol>
             <CodeBlock
               code="Marketplace → provider → validation → snapshot → APIs → Storefront
-Synthetic purchase groups → validation → also-bought service"
+Paid orders → purchase groups → validation → also-bought service"
             />
           </Section>
           <Section title="Snapshot lifecycle">
@@ -325,10 +325,12 @@ Synthetic purchase groups → validation → also-bought service"
           </Section>
           <Section title="Recommendations">
             <p>
-              Similar products share a category and rank by matching attribute
-              pairs, price proximity, then product ID. Also-bought uses pair
-              frequency across synthetic purchases; each purchase contributes
-              once per pair. It returns no results without supporting data.
+              Similar products share a category. In-stock products come before
+              out-of-stock ones, then they rank by matching attribute pairs,
+              price proximity and product ID. Also-bought counts how often
+              products appear in the same order; each order counts once per
+              pair. Only orders that are not cancelled and have a confirmed
+              payment count. It returns no results without such orders.
             </p>
           </Section>
         </div>

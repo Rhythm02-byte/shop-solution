@@ -12,7 +12,7 @@ Provide search, facets, autocomplete, similar products and also-bought APIs. Own
 
 Marketplace says product=article, it stores products and offers, one offer per product, moderation on offers, and GET /offers?updatedSince includes product details. Admin acknowledgment and final wire/auth/pagination/change rules are still pending. Validate offerId, productId, sellerId, name, description, category, attributes, imageUrls, priceMinor, currency, availability, status and updatedAt. Local assumptions: EUR, string attributes, integer nonnegative safe prices; only active records public. Catalog maximum 10,000; reject duplicate product/offer IDs. VAT included, Marketing discounts excluded. No catalog join.
 
-Purchase groups are synthetic purchaseId/productIds inputs with unique purchase IDs and deduplicated products. Real owner and qualification rules remain unknown; no user tables.
+Purchase groups come from shop orders that are not cancelled and have a confirmed payment: purchaseId/productIds with unique purchase IDs and deduplicated products. No customer, email or address is read. Tests use synthetic groups from mock-sources.
 
 ## Outgoing contracts
 
@@ -22,7 +22,7 @@ Search: q/category/sellerId/availability/minPriceMinor/maxPriceMinor/sort/page/p
 
 ## Logic and pitfalls
 
-Normalize accents/case, Unicode tokenize, require all terms. Highest field weight per term name 4/category 2/attributes 2/description 1; exact full name +10. Stable name/ID ties. Similar: same category, shared attribute pairs, price difference, ID. Also-bought: pair once per purchase, count descending then ID; empty without evidence, never substitute similarity. Active out-of-stock products included unless filtered. Snapshot loads shared once/process, failed loads retry. No live refresh, persistent index or production scalability claim.
+Normalize accents/case, Unicode tokenize, require all terms. Highest field weight per term name 4/category 2/attributes 2/description 1; exact full name +10. Stable name/ID ties. Similar: same category, in stock before out of stock, shared attribute pairs, price difference, ID. Also-bought: pair once per purchase, count descending then ID; empty without evidence, never substitute similarity. Active out-of-stock products included unless filtered. Snapshot loads shared once/process, failed loads retry. No live refresh, persistent index or production scalability claim.
 
 ## Conventions and validation
 

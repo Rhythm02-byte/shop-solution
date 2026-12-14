@@ -191,13 +191,12 @@ export const endpointDefinitions = {
     },
     empty: { data: { items: [] } },
     behavior:
-      "Same category only. Rank by shared attribute pairs, then absolute price difference, then product ID. Exclude the source. Missing or hidden sources return 404.",
+      "Same category only. In-stock products rank before out-of-stock ones, then by shared attribute pairs, absolute price difference and product ID. Exclude the source. Missing or hidden sources return 404.",
   },
   "also-bought": {
     title: "Also bought",
     path: "/api/v1/recommendations/also-bought",
-    description:
-      "Recommend products that occur together in synthetic purchase groups.",
+    description: "Recommend products bought in the same orders as this one.",
     querySchema: recommendationQuerySchema,
     responseSchema: recommendationsResponseSchema,
     parameters: recommendation,
@@ -219,7 +218,7 @@ export const endpointDefinitions = {
     },
     empty: { data: { items: [] } },
     behavior:
-      "Count each pair once per purchase, then sort by count descending and product ID. No history means no results. Similarity and popularity are never substituted. Purchase data is synthetic.",
+      "Count each pair once per purchase, then sort by count descending and product ID. No history means no results. Similarity and popularity are never substituted. Only orders that are not cancelled and have a confirmed payment count.",
   },
 };
 export type EndpointKey = keyof typeof endpointDefinitions;

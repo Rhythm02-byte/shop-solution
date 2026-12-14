@@ -22,7 +22,7 @@ const descriptions: Record<ToolName, string> = {
   autocomplete:
     'Suggest product names from a normalized full-name prefix, e.g. q="wire". Requires at least two characters. Returns suggestions with productId and name, or an empty list.',
   similar:
-    'Find alternatives to an active product, e.g. productId="prd_1" from search. Ranks same-category products by shared attributes and price difference, excluding the source. Missing or hidden source returns 404. Returns items, possibly empty. Not purchase evidence.',
+    'Find alternatives to an active product, e.g. productId="prd_1" from search. Ranks same-category products in stock first, then by shared attributes and price difference, excluding the source. Missing or hidden source returns 404. Returns items, possibly empty. Not purchase evidence.',
   also_bought:
     "Find products that share a paid, non-cancelled order with productId. Returns items ranked by co-occurrence, excluding the source. Missing or hidden source returns 404. No evidence means empty items: do not substitute similarity or invent purchases.",
 };

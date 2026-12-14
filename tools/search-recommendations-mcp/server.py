@@ -171,7 +171,7 @@ def similar(
     limit: Annotated[int, Field(description="Maximum number of products, 1 to 20.")] = 5,
 ) -> str:
     """Find alternatives to one product: products from the same category with
-    similar attributes and price.
+    similar attributes and price. In-stock products come first.
 
     Use this when the user asks for alternatives or "something like" a product.
     If the user gives a productId, call this tool with it directly: only the
@@ -199,8 +199,8 @@ def also_bought(
 
     Use this when the user asks what other customers bought with a product.
     Call it directly with a productId the user gives; if you only have a
-    name, call search first. The purchase data is a small synthetic
-    sample, not real customer behaviour.
+    name, call search first. The purchase data comes from the shop's paid
+    orders, so it may be small or empty.
 
     Returns JSON with "items", most often bought together first. An empty
     items list means there is no purchase data for this product: say so, and

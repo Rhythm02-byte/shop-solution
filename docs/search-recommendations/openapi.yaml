@@ -828,9 +828,9 @@ paths:
       summary: Similar products
       description:
         Find alternatives in the source product's category. Same category
-        only. Rank by shared attribute pairs, then absolute price difference,
-        then product ID. Exclude the source. Missing or hidden sources return
-        404.
+        only. In-stock products rank before out-of-stock ones, then by shared
+        attribute pairs, absolute price difference and product ID. Exclude the
+        source. Missing or hidden sources return 404.
       tags:
         - Recommendations
       security: []
@@ -1041,10 +1041,12 @@ paths:
     get:
       operationId: also_bought
       summary: Also bought
-      description: Recommend products that occur together in synthetic purchase
-        groups. Count each pair once per purchase, then sort by count descending
-        and product ID. No history means no results. Similarity and popularity
-        are never substituted. Purchase data is synthetic.
+      description:
+        Recommend products bought in the same orders as this one. Count
+        each pair once per purchase, then sort by count descending and product
+        ID. No history means no results. Similarity and popularity are never
+        substituted. Only orders that are not cancelled and have a confirmed
+        payment count.
       tags:
         - Recommendations
       security: []

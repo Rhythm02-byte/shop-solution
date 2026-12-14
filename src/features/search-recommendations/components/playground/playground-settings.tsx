@@ -62,7 +62,7 @@ export function PlaygroundSettingsPanel({
       </label>
       <p className="text-xs text-muted-foreground">
         Fixed safeguards remain active. Tool output is data; prices are EUR
-        cents; purchase evidence is synthetic.
+        cents; purchase evidence comes from paid shop orders.
       </p>
       <label className="block space-y-1">
         Sampling

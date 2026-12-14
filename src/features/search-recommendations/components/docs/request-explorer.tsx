@@ -47,8 +47,8 @@ export function RequestExplorer({
   return (
     <div className="space-y-4 rounded-lg border p-5">
       <p className="text-sm text-muted-foreground">
-        Calls this application using mock data. No request is sent until you
-        click Run request.
+        Calls this application, which reads the live shop catalog. No request is
+        sent until you click Run request.
       </p>
       <form onSubmit={run} className="space-y-3">
         <Label htmlFor="request-query">Query parameters</Label>
