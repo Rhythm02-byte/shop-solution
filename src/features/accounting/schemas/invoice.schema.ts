@@ -20,6 +20,9 @@ export const invoiceFilterSchema = z.strictObject({
 });
 export type InvoiceFilter = z.output<typeof invoiceFilterSchema>;
 
+/** A Marketplace seller ID (Seller.id, a cuid). */
+export const sellerIdSchema = z.string().trim().min(1).max(64);
+
 /** Body of POST /api/v1/accounting/invoices. */
 export const invoiceOrderBodySchema = z.strictObject({
   orderId: orderIdSchema,
