@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Accounting in the shared app
-  version: 2.2.0
+  version: 2.3.0
   summary: Accounting approves each payment; every approved order gets one invoice and goes to Logistics.
   description: |
     Storefront owns checkout and orders and saves each order with its Payment in status
@@ -31,7 +31,21 @@ info:
     and calls the server function `getInvoicePdfForOrder({ orderId, customerId })`, which
     checks again that the invoice is that customer's (404 otherwise).
 
+    Marketplace commission (2.3.0): when Accounting issues the invoice it records, on each
+    product line, the seller (Offer.sellerId) and the seller's effective rate at that moment
+    (Marketplace's `effectiveCommissionBasisPoints`: 0 for internal shops), and the
+    commission = line total incl. VAT after its discount x rate / 10000, rounded half up.
+    Payout to the seller = line total - commission. The recorded amounts never change
+    later. Lines invoiced before 2.3.0 have no recorded rate: their commission stays
+    unknown. Commission is shop-internal: it is not part of `Invoice` (which Storefront
+    shows customers) or the PDF. Marketplace shows a seller its own commission with the
+    server function `listSellerCommissions(sellerId)` after its own membership check.
+
     Changelog:
+    - 2.3.0 (week 11, additions only): Marketplace commission. New
+      `GET /invoices/{invoiceId}/commission` and `GET /commissions?sellerId=` (staff), and
+      the server functions `getInvoiceCommission` and `listSellerCommissions`. The shared
+      `InvoiceLine` gains `sellerId`, `commissionBasisPoints` and `commissionMinor`.
     - 2.2.0 (week 10, additions only): invoice PDF. New `GET /invoices/{invoiceId}/pdf`
       (staff download) and the server function `getInvoicePdfForOrder` for Storefront.
       New payment status `partially_refunded` (before, a partly refunded invoice showed as
@@ -53,6 +67,7 @@ security:
 tags:
   - name: payments
   - name: invoices
+  - name: commissions
   - name: system
 paths:
   /api/v1/accounting/payments:
@@ -261,6 +276,61 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
+  /api/v1/accounting/invoices/{invoiceId}/commission:
+    get:
+      tags: [commissions]
+      operationId: getInvoiceCommission
+      summary: Marketplace commission on one invoice, per line and per seller (staff)
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          description: The invoice number.
+          schema: { type: string, pattern: "^INV-.+$" }
+          example: INV-123456
+      responses:
+        "200":
+          description: The recorded commission. Empty lines and sellers when the invoice has no Marketplace seller or was issued before 2.3.0 (linesWithoutRate counts those product lines).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/InvoiceCommission" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /api/v1/accounting/commissions:
+    get:
+      tags: [commissions]
+      operationId: listSellerCommissions
+      summary: One seller's commission across invoices, with totals (staff)
+      description: |
+        Newest invoice first, at most 500 lines. Marketplace uses the server function
+        `listSellerCommissions(sellerId)` for its seller dashboard instead of this route.
+      parameters:
+        - name: sellerId
+          in: query
+          required: true
+          description: "`Seller.id`."
+          schema: { type: string, minLength: 1, maxLength: 64 }
+      responses:
+        "200":
+          description: The seller's commission lines and totals per currency.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/SellerCommissions" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /api/v1/accounting/reset:
     post:
       tags: [system]
@@ -439,3 +509,71 @@ components:
         issuedAt: { type: string, format: date-time }
         grossTotalMinor: { type: integer }
         paymentStatus: { $ref: "#/components/schemas/PaymentStatus" }
+    CommissionLine:
+      type: object
+      properties:
+        invoiceId: { type: string, examples: [INV-123456] }
+        orderId: { type: string }
+        issuedAt: { type: string, format: date-time }
+        currency: { type: string }
+        lineNumber: { type: integer }
+        orderLineId: { type: [string, "null"] }
+        description: { type: string }
+        quantity: { type: integer }
+        sellerId: { type: string }
+        sellerName:
+          type: [string, "null"]
+          description: "`OrderLine.sellerDisplayName` as stored at checkout."
+        salesMinor:
+          type: integer
+          description: The line total incl. VAT after its discount.
+        commissionBasisPoints:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          description: The seller's effective rate when the invoice was issued (1000 = 10 %; 0 for internal shops).
+        commissionRatePercent: { type: number, examples: [10] }
+        commissionMinor:
+          type: integer
+          description: salesMinor x commissionBasisPoints / 10000, rounded half up.
+        payoutMinor:
+          type: integer
+          description: salesMinor - commissionMinor.
+    SellerPayout:
+      type: object
+      properties:
+        sellerId: { type: string }
+        sellerName: { type: [string, "null"] }
+        currency: { type: string }
+        commissionRatePercent:
+          type: [number, "null"]
+          description: The rate on every line; null when the lines carry different rates.
+        salesMinor: { type: integer }
+        commissionMinor: { type: integer }
+        payoutMinor: { type: integer }
+    InvoiceCommission:
+      type: object
+      properties:
+        invoiceId: { type: string }
+        orderId: { type: string }
+        currency: { type: string }
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/CommissionLine" }
+        sellers:
+          type: array
+          items: { $ref: "#/components/schemas/SellerPayout" }
+        linesWithoutRate:
+          type: integer
+          description: Product lines without a recorded rate (invoiced before 2.3.0); their commission is unknown.
+    SellerCommissions:
+      type: object
+      properties:
+        sellerId: { type: string }
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/CommissionLine" }
+        totals:
+          type: array
+          description: One entry per currency.
+          items: { $ref: "#/components/schemas/SellerPayout" }
