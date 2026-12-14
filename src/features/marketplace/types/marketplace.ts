@@ -4,6 +4,7 @@
 // InventoryBalance, OfferImage and, for sales, OrderLine.
 
 export type SellerStatus = "pending" | "active" | "suspended" | "terminated";
+export type SellerClassification = "internal" | "external";
 export type OfferStatus =
   "draft" | "pending" | "active" | "rejected" | "blocked" | "removed";
 export type ProductStatus = "draft" | "active" | "archived";
@@ -34,8 +35,11 @@ export type SellerAccount = Seller & {
   contactEmail: string;
   address: Address;
   statusReason: string | null;
-  /** Commission rate in basis points (`1200` = 12 %). Accounting calculates the commission. */
+  classification: SellerClassification;
+  /** Configured rate in basis points (`1200` = 12 %). */
   commissionBasisPoints: number;
+  /** Zero for internal shops, otherwise the configured rate. */
+  effectiveCommissionBasisPoints: number;
 };
 
 /** A category from the shared catalog (`Category`). */

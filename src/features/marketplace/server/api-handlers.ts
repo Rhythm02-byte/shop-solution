@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import {
   catalogQuerySchema,
   createOfferSchema,
@@ -15,6 +16,8 @@ import {
   updateSellerSchema,
 } from "../schemas/marketplace.schema";
 import { createOffer } from "./actions/create-offer";
+import { approveSeller } from "./actions/approve-seller";
+import { requirePermission } from "./access";
 import { MarketplaceError } from "./errors";
 import {
   actorOf,
@@ -178,14 +181,14 @@ export const marketplaceRoutes = {
     }),
   },
   approveSeller: {
-    POST: route(async (request, { params }: Ctx<"sellerId">) =>
-      ok(
-        await sellers.approveSeller(
-          await actorOf(request),
-          param(sellerIdSchema, (await params).sellerId),
-        ),
-      ),
-    ),
+    POST: route(async (request, { params }: Ctx<"sellerId">) => {
+      const actor = requirePermission(
+        await actorOf(request),
+        "marketplace:verify-sellers",
+      );
+      const input = await jsonBody(request, z.unknown(), { allowEmpty: true });
+      return ok(await approveSeller(actor, (await params).sellerId, input));
+    }),
   },
   rejectSeller: {
     POST: route(async (request, { params }: Ctx<"sellerId">) => {

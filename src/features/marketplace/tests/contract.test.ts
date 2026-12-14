@@ -58,18 +58,52 @@ describe("Marketplace OpenAPI contract", () => {
     expect(routes.filter((route) => !documented.has(route))).toEqual([]);
   });
 
-  it("SellerAccount has a required commissionBasisPoints from 0 to 10000", () => {
+  it("keeps classification and commission rates on the private seller shape", () => {
     type Part = { required: string[]; properties: Record<string, unknown> };
     const schemas = document.components.schemas as unknown as Record<
       string,
       { allOf: [unknown, Part] }
     >;
     const account = schemas.SellerAccount.allOf[1];
-    expect(account.required).toContain("commissionBasisPoints");
-    expect(account.properties.commissionBasisPoints).toMatchObject({
-      type: "integer",
-      minimum: 0,
-      maximum: 10000,
+    expect(account.required).toEqual(
+      expect.arrayContaining([
+        "classification",
+        "commissionBasisPoints",
+        "effectiveCommissionBasisPoints",
+      ]),
+    );
+    expect(account.properties.classification).toMatchObject({
+      enum: ["internal", "external"],
+    });
+    for (const field of [
+      "commissionBasisPoints",
+      "effectiveCommissionBasisPoints",
+    ]) {
+      expect(account.properties[field]).toMatchObject({
+        type: "integer",
+        minimum: 0,
+        maximum: 10000,
+      });
+    }
+    expect(document.components.schemas.Seller).not.toHaveProperty(
+      "properties.classification",
+    );
+  });
+
+  it("documents an optional approval body with an explicit classification", () => {
+    expect(
+      document.paths["/sellers/{sellerId}/approve"].post.requestBody,
+    ).toMatchObject({
+      required: false,
+      content: {
+        "application/json": {
+          schema: { $ref: "#/components/schemas/ApproveSellerRequest" },
+        },
+      },
+    });
+    expect(document.components.schemas.ApproveSellerRequest).toMatchObject({
+      required: ["classification"],
+      additionalProperties: false,
     });
   });
 

@@ -112,10 +112,19 @@ export async function signedInActorOf(request: Request): Promise<Actor> {
 export async function jsonBody<T>(
   request: Request,
   schema: z.ZodType<T>,
+  options?: { allowEmpty: boolean },
 ): Promise<T> {
-  const body: unknown = await request.json().catch(() => {
+  let body: unknown;
+  try {
+    if (options?.allowEmpty) {
+      const text = await request.text();
+      body = text === "" ? undefined : JSON.parse(text);
+    } else {
+      body = await request.json();
+    }
+  } catch {
     throw invalid("The request body must be valid JSON.");
-  });
+  }
   return schema.parse(body);
 }
 

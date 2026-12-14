@@ -24,7 +24,7 @@ import { assertPending, assertSellerCanChange } from "./rules";
 /** `SellerMember.role` of the user who opened the shop. */
 export const OWNER_ROLE = "owner";
 
-const sellerNotFound = (sellerId: string) =>
+export const sellerNotFound = (sellerId: string) =>
   notFound("SELLER_NOT_FOUND", `Seller ${sellerId} does not exist.`);
 
 const addressColumns = (address: RegisterSellerInput["address"]) => ({
@@ -133,28 +133,18 @@ export async function listSellers(
   return sellers.map(toSellerAccount);
 }
 
-async function decideSeller(
+export async function rejectSeller(
   actor: Actor | null,
   sellerId: string,
-  status: "ACTIVE" | "TERMINATED",
-  reason: string | null,
+  reason: string,
 ) {
   requirePermission(actor, "marketplace:verify-sellers");
   const { count } = await db.seller.updateMany({
     where: { id: sellerId, status: "PENDING" },
-    data: { status, statusReason: reason },
+    data: { status: "TERMINATED", statusReason: reason },
   });
   const seller = await db.seller.findUnique({ where: { id: sellerId } });
   if (!seller) throw sellerNotFound(sellerId);
   if (count === 0) assertPending("Seller", sellerId, lower(seller.status));
   return toSellerAccount(seller);
 }
-
-export const approveSeller = (actor: Actor | null, sellerId: string) =>
-  decideSeller(actor, sellerId, "ACTIVE", null);
-
-export const rejectSeller = (
-  actor: Actor | null,
-  sellerId: string,
-  reason: string,
-) => decideSeller(actor, sellerId, "TERMINATED", reason);

@@ -16,13 +16,14 @@ export { getSeller } from "./services/sellers";
 
 // Seller and moderation operations take the Actor of the current session.
 export {
-  approveSeller,
   getMyShop,
   listSellers,
   registerSeller,
   rejectSeller,
   updateSeller,
 } from "./services/sellers";
+export { approveSeller } from "./actions/approve-seller";
+export { effectiveCommissionBasisPoints } from "../utils/effective-commission";
 export {
   approveOffer,
   listOffers,
