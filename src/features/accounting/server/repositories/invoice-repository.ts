@@ -1,6 +1,7 @@
 import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
+import { effectiveCommissionBasisPoints } from "@/features/marketplace/server";
 import { db } from "@/server/db";
 import type {
   ComputedInvoice,
@@ -9,7 +10,8 @@ import type {
 
 // Accounting's access to the shared database. Accounting writes only Invoice and
 // InvoiceLine; it reads Order, OrderLine, OrderDiscount(Allocation), Payment and Shipment,
-// which other teams own (constitution: data ownership).
+// which other teams own (constitution: data ownership), and the order line's Seller
+// (Marketplace) for the commission.
 
 const orderSelect = {
   id: true,
@@ -32,6 +34,21 @@ const orderSelect = {
         select: {
           amountMinor: true,
           discount: { select: { reversedAt: true } },
+        },
+      },
+      offerItem: {
+        select: {
+          offer: {
+            select: {
+              seller: {
+                select: {
+                  id: true,
+                  classification: true,
+                  commissionBasisPoints: true,
+                },
+              },
+            },
+          },
         },
       },
     },
@@ -89,8 +106,31 @@ function toOrderToInvoice(row: OrderRow): OrderToInvoice {
         discountMinor: line.discounts
           .filter((a) => a.discount.reversedAt === null)
           .reduce((sum, a) => sum + a.amountMinor, 0),
+        seller: sellerOf(line.offerItem?.offer?.seller),
       })),
     },
+  };
+}
+
+/**
+ * The seller's effective rate at invoicing, by Marketplace's own rule (internal shops pay
+ * no commission). The order line stores no rate of its own yet; once Storefront records the
+ * rate at checkout, that snapshot replaces this read.
+ */
+function sellerOf(
+  seller:
+    | {
+        id: string;
+        classification: "INTERNAL" | "EXTERNAL";
+        commissionBasisPoints: number;
+      }
+    | null
+    | undefined,
+) {
+  if (!seller) return null;
+  return {
+    sellerId: seller.id,
+    commissionBasisPoints: effectiveCommissionBasisPoints(seller),
   };
 }
 
@@ -140,19 +180,28 @@ export async function writeInvoice(
     },
     select: { id: true },
   });
+  const commissionByLine = new Map(
+    (invoice.commissions ?? []).map((c) => [c.lineNumber, c]),
+  );
   await tx.invoiceLine.createMany({
-    data: invoice.lines.map((line) => ({
-      invoiceId: created.id,
-      orderId,
-      lineNumber: line.lineNumber,
-      orderLineId: line.orderLineId,
-      description: line.description,
-      quantity: line.quantity,
-      taxRateBasisPoints: line.taxRateBasisPoints,
-      netMinor: line.netMinor,
-      taxMinor: line.taxMinor,
-      grossMinor: line.grossMinor,
-    })),
+    data: invoice.lines.map((line) => {
+      const commission = commissionByLine.get(line.lineNumber);
+      return {
+        invoiceId: created.id,
+        orderId,
+        lineNumber: line.lineNumber,
+        orderLineId: line.orderLineId,
+        description: line.description,
+        quantity: line.quantity,
+        taxRateBasisPoints: line.taxRateBasisPoints,
+        netMinor: line.netMinor,
+        taxMinor: line.taxMinor,
+        grossMinor: line.grossMinor,
+        sellerId: commission?.sellerId ?? null,
+        commissionBasisPoints: commission?.commissionBasisPoints ?? null,
+        commissionMinor: commission?.commissionMinor ?? null,
+      };
+    }),
   });
 }
 
@@ -313,6 +362,53 @@ export function findInvoices(filter: {
     orderBy: { issuedAt: "desc" },
     take: 200,
     select: invoiceSelect,
+  });
+}
+
+const commissionLineSelect = {
+  lineNumber: true,
+  orderLineId: true,
+  description: true,
+  quantity: true,
+  grossMinor: true,
+  sellerId: true,
+  commissionBasisPoints: true,
+  commissionMinor: true,
+  orderLine: { select: { sellerDisplayName: true } },
+} as const satisfies Prisma.InvoiceLineSelect;
+
+const invoiceHeadSelect = {
+  number: true,
+  orderId: true,
+  currency: true,
+  issuedAt: true,
+} as const satisfies Prisma.InvoiceSelect;
+
+export type CommissionLineRow = Prisma.InvoiceLineGetPayload<{
+  select: typeof commissionLineSelect;
+}>;
+export type InvoiceHeadRow = Prisma.InvoiceGetPayload<{
+  select: typeof invoiceHeadSelect;
+}>;
+
+/** One invoice's lines with what was recorded for the commission. */
+export function findInvoiceCommission(number: string) {
+  return db.invoice.findUnique({
+    where: { number },
+    select: {
+      ...invoiceHeadSelect,
+      lines: { orderBy: { lineNumber: "asc" }, select: commissionLineSelect },
+    },
+  });
+}
+
+/** A seller's invoice lines with a recorded commission, newest invoice first. */
+export function findSellerCommissionLines(sellerId: string, limit = 500) {
+  return db.invoiceLine.findMany({
+    where: { sellerId, commissionMinor: { not: null } },
+    orderBy: [{ invoice: { issuedAt: "desc" } }, { lineNumber: "asc" }],
+    take: limit,
+    select: { ...commissionLineSelect, invoice: { select: invoiceHeadSelect } },
   });
 }
 

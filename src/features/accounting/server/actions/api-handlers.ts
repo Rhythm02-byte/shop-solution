@@ -11,13 +11,17 @@ import {
 } from "../services/invoices";
 import { getInvoicePdf } from "../services/invoice-pdf";
 import {
+  getInvoiceCommission,
+  listSellerCommissions,
+} from "../services/commissions";
+import {
   approvePayment,
   listPaymentsToApprove,
   rejectPayment,
 } from "../services/payments";
 import { checkAccountingStaff, type AccountingPermission } from "../session";
 
-// /api/v1/accounting/... (contract: src/features/accounting/contract/openapi.yaml 2.2.0)
+// /api/v1/accounting/... (contract: src/features/accounting/contract/openapi.yaml 2.3.0)
 //   success: { "data": ... }
 //   error:   { "error": { "code", "message", "fieldErrors"? } }  (the shared envelope)
 // Storefront saves orders with a PENDING payment; Accounting staff approve them here or in
@@ -144,6 +148,32 @@ export function getInvoicePdfHandler(request: Request, context: IdContext) {
         "X-Content-Type-Options": "nosniff",
       },
     });
+  });
+}
+
+// GET /api/v1/accounting/invoices/{invoiceId}/commission   Marketplace commission per line
+// and per seller (shop-internal, so not part of the invoice itself)
+export function getInvoiceCommissionHandler(
+  request: Request,
+  context: IdContext,
+) {
+  return asStaff(request, "invoices:read", async () => {
+    const { invoiceId } = await context.params;
+    let id = invoiceId;
+    try {
+      id = decodeURIComponent(invoiceId);
+    } catch {
+      // malformed escape: the number check answers 422
+    }
+    return respond(await getInvoiceCommission(id));
+  });
+}
+
+// GET /api/v1/accounting/commissions?sellerId=   one seller's commission across invoices
+export function listCommissionsHandler(request: Request) {
+  return asStaff(request, "invoices:read", async () => {
+    const sellerId = new URL(request.url).searchParams.get("sellerId");
+    return respond(await listSellerCommissions(sellerId ?? ""));
   });
 }
 
