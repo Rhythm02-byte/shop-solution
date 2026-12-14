@@ -149,7 +149,7 @@ Migration `20261130090000_admin_identity_module_staff_roles` adds one role per m
 | `admin_identity_staff`         | `users:read`, `roles:read`, `roles:assign`                                                     |
 | `marketplace_staff`            | `offers:approve`, `offers:block`, `sellers:verify`, `sellers:suspend`                          |
 | `crm_staff`                    | `customers:read`, `customer_notes:write`, `tickets:read`, `tickets:write`, `tickets:reply`     |
-| `storefront_staff`             | open: names not agreed yet                                                                     |
+| `storefront_staff`             | none (Storefront is customer-facing and defines no staff permissions)                          |
 | `search_recommendations_staff` | open: names not agreed yet                                                                     |
 | `logistics_staff`              | open: names not agreed yet (proposed: `logistics:shipments:read`, `logistics:shipments:write`) |
 | `accounting_staff`             | `invoices:read`, `invoices:write`                                                              |
