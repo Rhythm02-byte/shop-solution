@@ -15,6 +15,7 @@ const sections = [
   { id: "rules", title: "VAT and totals" },
   { id: "read", title: "Reading invoices" },
   { id: "pdf", title: "Invoice PDF" },
+  { id: "commission", title: "Marketplace commission" },
   { id: "errors", title: "Errors" },
   { id: "reset", title: "Reset for tests" },
   { id: "run", title: "Run it locally" },
@@ -48,6 +49,16 @@ return new Response(result.data.bytes, {
     "Cache-Control": "no-store",
   },
 });`;
+
+const commissionExample = `import { listSellerCommissions } from "@/features/accounting/server";
+
+// In Marketplace's seller dashboard, after its own check that the user belongs to the shop:
+const result = await listSellerCommissions(sellerId);
+if (result.ok) {
+  // result.data.lines[i]: invoiceId, description, salesMinor, commissionRatePercent,
+  //                       commissionMinor, payoutMinor
+  // result.data.totals[0]: { currency, salesMinor, commissionMinor, payoutMinor }
+}`;
 
 const reads: [string, string, string][] = [
   [
@@ -91,6 +102,11 @@ const reads: [string, string, string][] = [
     "Storefront saves it PENDING; Accounting sets CONFIRMED (approve) or FAILED (reject). The only field Accounting changes outside its own tables.",
   ],
   ["Shipment", "status", "Shown on the invoice (Logistics)."],
+  [
+    "Seller (via OrderLine → OfferItem → Offer)",
+    "id, classification, commissionBasisPoints",
+    "Marketplace's effective rate, recorded as the line's commission when the invoice is issued.",
+  ],
 ];
 
 const errors: [string, string, string][] = [
@@ -409,6 +425,42 @@ export function AccountingDocs() {
           <Code>{pdfExample}</Code>
         </Section>
 
+        <Section id="commission" title="Marketplace commission">
+          <p>
+            When Accounting issues the invoice, it records on each product line
+            the seller and the seller&apos;s effective rate at that moment
+            (Marketplace&apos;s <code>effectiveCommissionBasisPoints</code>:
+            internal shops pay none). Commission = line total incl. VAT after
+            its discount × rate / 10000, rounded half up; the payout to the
+            seller is the line total minus the commission. The recorded amounts
+            never change afterwards.
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              Shop-internal: commission is not part of the customer&apos;s
+              invoice (<code>getInvoice</code>, <code>getInvoiceForOrder</code>)
+              or the PDF.
+            </li>
+            <li>
+              Accounting staff see it per seller on each invoice in the
+              workspace, or with{" "}
+              <code>GET /api/v1/accounting/invoices/INV-…/commission</code> and{" "}
+              <code>GET /api/v1/accounting/commissions?sellerId=…</code> (
+              <code>invoices:read</code>).
+            </li>
+            <li>
+              Marketplace shows a seller its own commission with{" "}
+              <code>listSellerCommissions(sellerId)</code> after its own
+              membership check.
+            </li>
+            <li>
+              Invoices issued before contract 2.3.0 have no recorded rate; their
+              commission stays unknown and is never guessed.
+            </li>
+          </ul>
+          <Code>{commissionExample}</Code>
+        </Section>
+
         <Section id="errors" title="Errors">
           <p>
             Server functions return{" "}
@@ -461,7 +513,7 @@ export function AccountingDocs() {
               <a href="/docs/accounting/openapi.yaml" className={link}>
                 OpenAPI of the shared-app routes
               </a>{" "}
-              (<code>/api/v1/accounting</code>, 2.2.0).
+              (<code>/api/v1/accounting</code>, 2.3.0).
             </li>
             <li>
               <a
