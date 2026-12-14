@@ -23,11 +23,24 @@ export {
   rejectPayment,
   releaseToLogistics,
 } from "./services/payments";
+// Marketplace's seller dashboard: a shop's commission, after its own membership check.
+export {
+  getInvoiceCommission,
+  listSellerCommissions,
+} from "./services/commissions";
+export type {
+  CommissionLine,
+  InvoiceCommission,
+  SellerCommissions,
+  SellerPayout,
+} from "../types/commission";
 export {
   approvePaymentHandler,
   createInvoiceHandler,
+  getInvoiceCommissionHandler,
   getInvoiceHandler,
   getInvoicePdfHandler,
+  listCommissionsHandler,
   listInvoicesHandler,
   listPaymentsHandler,
   rejectPaymentHandler,
