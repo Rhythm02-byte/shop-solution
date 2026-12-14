@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provide search, facets, autocomplete, similar products and also-bought APIs. Own developer documentation only; Storefront owns customer UI. This release uses mocks and no database or external search infrastructure.
+Provide search, facets, autocomplete, similar products and also-bought APIs. Own developer documentation only; Storefront owns customer UI. It reads the shared shop catalog and paid orders; tests use mocks. There is no external search infrastructure.
 
 ## Structure
 
@@ -18,7 +18,7 @@ Purchase groups come from shop orders that are not cancelled and have a confirme
 
 Anonymous GET /api/v1/search, /search/facets, /search/autocomplete, /recommendations/similar and /recommendations/also-bought. Paths after /api/v1 are relative to that prefix. All use {data:...} or {error:{code,message}} with no-store. Public item fields: offerId, productId, sellerId, name, category, imageUrls, priceMinor, currency, availability. Never expose internal fields.
 
-Search: q/category/sellerId/availability/minPriceMinor/maxPriceMinor/sort/page/pageSize. Empty query browses; max 200 characters/20 terms. Page 1, size 20/max 100. Facets use same filters without sort/paging, ignoring own filter. Autocomplete: q minimum 2 chars, category/availability, limit 5/max 10. Recommendations: productId/availability, limit 5/max 20. Unknown/repeated keys and malformed numbers rejected. Missing or hidden sources 404; dependency failures 503; no matches 200 empty.
+Search: q/category/sellerId/availability/minPriceMinor/maxPriceMinor/sort/page/pageSize. Empty query browses; max 200 characters/20 terms. Page 1, size 20/max 100. Facets use same filters without sort/paging, ignoring own filter. Autocomplete: q minimum 2 chars, every typed word starts a name word (any order), full-name prefix first then name, category/availability, limit 5/max 10. Recommendations: productId/availability, limit 5/max 20. Unknown/repeated keys and malformed numbers rejected. Missing or hidden sources 404; dependency failures 503; no matches 200 empty.
 
 ## Logic and pitfalls
 

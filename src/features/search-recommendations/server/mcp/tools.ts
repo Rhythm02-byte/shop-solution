@@ -20,7 +20,7 @@ const descriptions: Record<ToolName, string> = {
   facets:
     "Discover filter values and counts for a search. Each facet ignores its own filter; price range ignores both price bounds. Prices are EUR cents. Returns categories, sellers, availability counts and a nullable price range.",
   autocomplete:
-    'Suggest product names from a normalized full-name prefix, e.g. q="wire". Requires at least two characters. Returns suggestions with productId and name, or an empty list.',
+    'Suggest product names where each typed word starts a word of the name, e.g. q="wire" or q="lamp". Requires at least two characters. Returns suggestions with productId and name, or an empty list.',
   similar:
     'Find alternatives to an active product, e.g. productId="prd_1" from search. Ranks same-category products in stock first, then by shared attributes and price difference, excluding the source. Missing or hidden source returns 404. Returns items, possibly empty. Not purchase evidence.',
   also_bought:

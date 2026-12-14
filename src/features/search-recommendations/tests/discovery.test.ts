@@ -92,7 +92,31 @@ describe("public discovery contracts", () => {
         .priceRange,
     ).toBeNull();
   });
-  it("autocomplete is a visible name prefix, with a minimum length", async () => {
+  it("autocomplete matches the start of any word, name-prefix matches first", async () => {
+    const offers = createMockOffers().map((o) =>
+      o.productId === "prd_9" ? { ...o, name: "Mouse Pad" } : o,
+    );
+    const handler = createDiscoveryApi(
+      { loadOffers: async () => offers },
+      mockPurchaseSource,
+    );
+    const names = async (query: string) =>
+      (
+        await (await handler("autocomplete", request(query))).json()
+      ).data.suggestions.map((s: { name: string }) => s.name);
+    expect(await names("q=mou")).toEqual([
+      "Mouse Pad",
+      "Gaming Mouse",
+      "Quiet Mouse",
+      "Wireless Mouse",
+    ]);
+    // Every typed word must start a word of the name, in any order.
+    expect(await names("q=mouse%20wire")).toEqual(["Wireless Mouse"]);
+    expect(await names("q=wire%20mo")).toEqual(["Wireless Mouse"]);
+    // Inside a word is not a match.
+    expect(await names("q=ouse")).toEqual([]);
+  });
+  it("autocomplete hides non-public products and needs two characters", async () => {
     const handler = api();
     expect((await handler("autocomplete", request("q=c"))).status).toBe(400);
     expect(

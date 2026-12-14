@@ -115,16 +115,29 @@ export function facets(snapshot: CatalogSnapshot, f: Filters) {
       : null,
   };
 }
+/**
+ * Every typed word must start some word of the name, in any order: "lamp" and
+ * "desk la" both find "Metal Desk Lamp". Names that start with the typed text
+ * come first, then by name.
+ */
 export function autocomplete(snapshot: CatalogSnapshot, q: AutocompleteQuery) {
+  const typed = normalize(q.q).trim();
+  const typedWords = tokens(q.q);
+  const startsName = (o: IndexedOffer) => normalize(o.name).startsWith(typed);
   return {
     suggestions: snapshot.offers
-      .filter(
-        (o) =>
-          normalize(o.name).startsWith(normalize(q.q)) &&
+      .filter((o) => {
+        const words = tokens(o.name);
+        return (
+          typedWords.length > 0 &&
+          typedWords.every((t) => words.some((w) => w.startsWith(t))) &&
           (!q.category || o.category === q.category) &&
-          (!q.availability || o.availability === q.availability),
+          (!q.availability || o.availability === q.availability)
+        );
+      })
+      .sort(
+        (a, b) => Number(startsName(b)) - Number(startsName(a)) || byName(a, b),
       )
-      .sort(byName)
       .slice(0, q.limit)
       .map(({ productId, name }) => ({ productId, name })),
   };

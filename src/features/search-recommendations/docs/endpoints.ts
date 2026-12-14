@@ -148,7 +148,7 @@ export const endpointDefinitions = {
         required: true,
         defaultValue: undefined,
         description:
-          "At least 2 characters; at most 200 characters and 20 terms. Normalized name prefix.",
+          "At least 2 characters; at most 200 characters and 20 terms. Each word must start a word of the product name.",
       },
       category,
       availability,
@@ -165,7 +165,7 @@ export const endpointDefinitions = {
     },
     empty: { data: { suggestions: [] } },
     behavior:
-      "Matches the start of the full normalized name. Results are alphabetical with product ID as a tie-breaker; query history is not stored.",
+      "Every typed word must start some word of the normalized name, in any order: lamp and desk la both match Metal Desk Lamp. Names that start with the typed text come first, then alphabetical with product ID as a tie-breaker. Query history is not stored.",
   },
   similar: {
     title: "Similar products",

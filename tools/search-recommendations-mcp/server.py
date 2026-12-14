@@ -150,13 +150,14 @@ def autocomplete(
     availability: AvailabilityFilter = None,
     limit: Annotated[int, Field(description="Maximum number of suggestions, 1 to 10.")] = 5,
 ) -> str:
-    """Suggest product names that start with the letters the user typed.
+    """Suggest product names where each typed word starts a word of the name.
 
     Use this when the user gives only part of a product name, or to turn a
-    name into a productId, e.g. q="wire" suggests "Wireless Mouse".
+    name into a productId, e.g. q="wire" suggests "Wireless Mouse" and
+    q="lamp" suggests "Metal Desk Lamp".
 
     Returns JSON with "suggestions", each with productId and name. An empty
-    list means no product name starts with those letters.
+    list means no product name has words starting with those letters.
     """
     return call_api(
         "/api/v1/search/autocomplete",

@@ -7,7 +7,7 @@ Five public GET APIs, protected moderation search, and developer documentation. 
 - `/api/v1/search`: text matching, filters, sorting, pagination.
 - `/api/v1/search?scope=moderation`: `checkShopPermission(headers, "offers:approve")` on every request, then matching active, pending, rejected, and blocked offers with their status. Removed offers are excluded. The default scope is public and does not read the session.
 - `/api/v1/search/facets`: disjunctive category, seller, stock counts and price range.
-- `/api/v1/search/autocomplete`: normalized product-name prefix suggestions.
+- `/api/v1/search/autocomplete`: product names where each typed word starts a word of the name; names that start with the typed text first.
 - `/api/v1/recommendations/similar`: same-category attribute/price ranking.
 - `/api/v1/recommendations/also-bought`: co-purchase ranking from paid, non-cancelled orders. Empty without that evidence.
 - `/docs/search-recommendations`: browser documentation, examples, request explorer.

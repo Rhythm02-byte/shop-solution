@@ -53,9 +53,9 @@ Example: `GET http://localhost:3000/api/v1/search/facets?q=wireless`
 
 ### GET /api/v1/search/autocomplete
 
-Suggest product names from a normalized full-name prefix, e.g. q="wire". Requires at least two characters. Returns suggestions with productId and name, or an empty list.
+Suggest product names where each typed word starts a word of the name, e.g. q="wire" or q="lamp". Requires at least two characters. Returns suggestions with productId and name, or an empty list.
 
-- `q` (string, required): At least 2 characters; at most 200 characters and 20 terms. Normalized name prefix.
+- `q` (string, required): At least 2 characters; at most 200 characters and 20 terms. Each word must start a word of the product name.
 - `category` (string): Exact category name, 1–128 characters.
 - `availability` (enum): in_stock or out_of_stock. Omit to include both.
 - `limit` (integer, default 5): 1–10 suggestions.
