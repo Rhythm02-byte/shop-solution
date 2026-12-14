@@ -39,3 +39,9 @@ Prisma writes the SQL. If you create or paste a `migration.sql` without changing
 Money stays an integer number of cents plus a currency. Reuse the existing product, seller, customer, and order ids before adding a new model.
 
 Admin & Identity owns the Better Auth models. Ask that team before changing `User`, `Session`, `Account`, `Verification`, or the role tables.
+
+## The production database
+
+The live site on Vercel uses one shared database. You do not migrate it by hand. When a PR merges to `main`, the production build runs `scripts/vercel-build.ts`, which applies every committed migration that is not yet applied, then builds the app. If a migration fails, the build fails and the previous deployment stays live.
+
+Preview deployments never migrate. They read the same database, so a PR that changes the schema can show errors in its preview until it merges. Test schema changes on your own database.
