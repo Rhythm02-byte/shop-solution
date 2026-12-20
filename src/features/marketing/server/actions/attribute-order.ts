@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -13,14 +14,20 @@ export async function attributeOrder(
   orderId: string,
   token: string | undefined,
   now = new Date(),
+  tx: Prisma.TransactionClient = db,
 ) {
-  const order = await db.order.findUnique({
+  const order = await tx.order.findUnique({
     where: { id: orderId },
-    select: { placedAt: true },
+    select: { placedAt: true, status: true },
   });
-  if (!order || now.getTime() - order.placedAt.getTime() > DAY) return null;
+  if (
+    !order ||
+    order.status === "CANCELLED" ||
+    now.getTime() - order.placedAt.getTime() > DAY
+  )
+    return null;
 
-  const discount = await db.orderDiscount.findFirst({
+  const discount = await tx.orderDiscount.findFirst({
     where: {
       orderId,
       reversedAt: null,
@@ -33,7 +40,7 @@ export async function attributeOrder(
   const source = campaignId ? ("code" as const) : ("link" as const);
 
   if (!campaignId && token) {
-    const click = await db.marketingCampaignClick.findUnique({
+    const click = await tx.marketingCampaignClick.findUnique({
       where: { token },
     });
     const age = click
@@ -43,7 +50,7 @@ export async function attributeOrder(
   }
   if (!campaignId) return null;
 
-  await db.marketingAttribution.upsert({
+  await tx.marketingAttribution.upsert({
     where: { orderId },
     create: { orderId, campaignId, source },
     update: {},

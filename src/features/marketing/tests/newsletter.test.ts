@@ -4,6 +4,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import {
   confirmNewsletterHandler,
+  getNewsletterStatusHandler,
   listOutboxEmailsHandler,
   subscribeNewsletterHandler,
   subscribeToNewsletter,
@@ -32,6 +33,7 @@ vi.mock("@/server/db", () => ({
       updateMany: vi.fn(),
     },
     marketingOutboxEmail: { create: vi.fn(), findMany: vi.fn() },
+    marketingConsentEvent: { create: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -46,6 +48,7 @@ const subscriber = (
     customerId: null,
     status,
     token: "tok_old",
+    consentSource: null,
     consentAt: null,
     unsubscribedAt: null,
     createdAt: new Date("2026-12-01T00:00:00.000Z"),
@@ -72,6 +75,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(resolveShopCustomer).mockResolvedValue({ kind: "anonymous" });
   vi.mocked(db.newsletterSubscriber.findUnique).mockResolvedValue(null);
+  vi.mocked(db.$transaction).mockImplementation((work) => work(db));
 });
 
 describe("POST /newsletter/subscribe", () => {
@@ -84,6 +88,14 @@ describe("POST /newsletter/subscribe", () => {
 
     const { data } = vi.mocked(db.newsletterSubscriber.create).mock.calls[0][0];
     expect(data).toMatchObject({ email: "anna@example.com", customerId: null });
+    expect(data.consentHistory).toMatchObject({
+      create: {
+        action: "subscribe",
+        source: "subscribe_api",
+        resultingStatus: "pending",
+        changed: true,
+      },
+    });
     const email = (data.emails as { create: Record<string, string> }).create;
     expect(email).toMatchObject({
       kind: "confirmation",
@@ -142,7 +154,13 @@ describe("POST /newsletter/subscribe", () => {
       await subscribeToNewsletter({ email: "anna@example.com" }, new Headers()),
     ).toEqual({ status: "pending" });
     expect(db.newsletterSubscriber.create).not.toHaveBeenCalled();
-    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(db.marketingConsentEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: "subscribe",
+        resultingStatus: "pending",
+        changed: false,
+      }),
+    });
   });
 
   it("a subscribed email stays subscribed and gets no new email", async () => {
@@ -152,7 +170,13 @@ describe("POST /newsletter/subscribe", () => {
     expect(
       await subscribeToNewsletter({ email: "anna@example.com" }, new Headers()),
     ).toEqual({ status: "subscribed" });
-    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(db.marketingConsentEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: "subscribe",
+        resultingStatus: "subscribed",
+        changed: false,
+      }),
+    });
   });
 
   it("an unsubscribed email starts double opt-in again with a new token", async () => {
@@ -165,12 +189,17 @@ describe("POST /newsletter/subscribe", () => {
     const { data } = vi.mocked(db.newsletterSubscriber.update).mock.calls[0][0];
     expect(data).toMatchObject({ status: "pending", unsubscribedAt: null });
     expect(data.token).not.toBe("tok_old");
-    expect(db.marketingOutboxEmail.create).toHaveBeenCalledTimes(1);
+    expect(data.emails).toMatchObject({
+      create: { kind: "confirmation", to: "anna@example.com" },
+    });
+    expect(data.consentHistory).toMatchObject({
+      create: { action: "subscribe", changed: true },
+    });
     expect(db.$transaction).toHaveBeenCalledTimes(1);
   });
 
   it("two requests for the same new email at once end with one subscriber", async () => {
-    vi.mocked(db.newsletterSubscriber.create).mockRejectedValue(
+    vi.mocked(db.newsletterSubscriber.create).mockRejectedValueOnce(
       new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
         code: "P2002",
         clientVersion: "test",
@@ -183,10 +212,28 @@ describe("POST /newsletter/subscribe", () => {
       await subscribeToNewsletter({ email: "anna@example.com" }, new Headers()),
     ).toEqual({ status: "pending" });
   });
+
+  it("retries a commit-time serialization conflict from the PostgreSQL driver adapter", async () => {
+    const conflict = new Error("TransactionWriteConflict", {
+      cause: { kind: "TransactionWriteConflict", originalCode: "40001" },
+    });
+    conflict.name = "DriverAdapterError";
+    vi.mocked(db.$transaction).mockRejectedValueOnce(conflict);
+    expect(
+      await subscribeToNewsletter({ email: "anna@example.com" }, new Headers()),
+    ).toEqual({
+      status: "pending",
+    });
+    expect(db.$transaction).toHaveBeenCalledTimes(2);
+    expect(db.newsletterSubscriber.create).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("GET /newsletter/confirm and /newsletter/unsubscribe", () => {
   it("confirms a pending subscriber and redirects to the result page (303)", async () => {
+    vi.mocked(db.newsletterSubscriber.findUnique).mockResolvedValue(
+      subscriber("pending"),
+    );
     vi.mocked(db.newsletterSubscriber.updateMany).mockResolvedValue({
       count: 1,
     });
@@ -201,6 +248,13 @@ describe("GET /newsletter/confirm and /newsletter/unsubscribe", () => {
     expect(db.newsletterSubscriber.updateMany).toHaveBeenCalledWith({
       where: { token: "tok_1", status: "pending" },
       data: { status: "subscribed", consentAt: expect.any(Date) },
+    });
+    expect(db.marketingConsentEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: "confirm",
+        resultingStatus: "subscribed",
+        changed: true,
+      }),
     });
   });
 
@@ -217,12 +271,12 @@ describe("GET /newsletter/confirm and /newsletter/unsubscribe", () => {
   });
 
   it("unsubscribes, and a second click still answers 'unsubscribed'", async () => {
-    vi.mocked(db.newsletterSubscriber.updateMany)
-      .mockResolvedValueOnce({ count: 1 })
-      .mockResolvedValueOnce({ count: 0 });
-    vi.mocked(db.newsletterSubscriber.findUnique).mockResolvedValue({
-      id: "sub-1",
-    } as never);
+    vi.mocked(db.newsletterSubscriber.updateMany).mockResolvedValue({
+      count: 1,
+    });
+    vi.mocked(db.newsletterSubscriber.findUnique)
+      .mockResolvedValueOnce(subscriber("subscribed"))
+      .mockResolvedValueOnce(subscriber("unsubscribed"));
     for (let click = 0; click < 2; click++) {
       expect(
         redirectOutcome(
@@ -230,6 +284,13 @@ describe("GET /newsletter/confirm and /newsletter/unsubscribe", () => {
         ),
       ).toBe("unsubscribed");
     }
+    expect(db.newsletterSubscriber.updateMany).toHaveBeenCalledTimes(1);
+    expect(db.marketingConsentEvent.create).toHaveBeenNthCalledWith(1, {
+      data: expect.objectContaining({ action: "unsubscribe", changed: true }),
+    });
+    expect(db.marketingConsentEvent.create).toHaveBeenNthCalledWith(2, {
+      data: expect.objectContaining({ action: "unsubscribe", changed: false }),
+    });
   });
 
   it("an unknown unsubscribe token shows 'invalid'", async () => {
@@ -270,6 +331,7 @@ describe("GET /newsletter/outbox", () => {
         to: "anna@example.com",
         subject: "Please confirm",
         body: "…",
+        htmlBody: null,
         subscriberId: "sub-1",
         campaignId: null,
         openedAt: null,
@@ -292,18 +354,77 @@ describe("GET /newsletter/outbox", () => {
 
 describe("email content and result page", () => {
   it("the confirmation email holds the confirm and the unsubscribe link", () => {
-    const { body } = buildConfirmationEmail("https://shop.example", "tok_1");
+    const { body, htmlBody } = buildConfirmationEmail(
+      "https://shop.example",
+      "tok_1",
+    );
     expect(body).toContain(
       "https://shop.example/api/v1/marketing/newsletter/confirm?token=tok_1",
     );
     expect(body).toContain(
       buildUnsubscribeLink("https://shop.example", "tok_1"),
     );
+    expect(htmlBody).toContain("newsletter/confirm?token=tok_1");
+    expect(htmlBody).toContain("newsletter/unsubscribe?token=tok_1");
   });
 
   it("an unknown outcome on the result page is shown as 'invalid'", () => {
     expect(parseNewsletterOutcome("confirmed")).toBe("confirmed");
     expect(parseNewsletterOutcome("hacked")).toBe("invalid");
     expect(parseNewsletterOutcome(undefined)).toBe("invalid");
+  });
+});
+
+describe("GET /newsletter/status", () => {
+  it("requires read permission and never returns confirmation tokens", async () => {
+    vi.mocked(checkMarketingManager).mockResolvedValue({ ok: true });
+    vi.mocked(db.newsletterSubscriber.findUnique).mockResolvedValue(
+      subscriber("subscribed", {
+        consentSource: "footer",
+        consentAt: new Date("2026-12-01T00:00:00Z"),
+      }),
+    );
+    const result = await json(
+      await getNewsletterStatusHandler(get("/status?email=ANNA%40EXAMPLE.COM")),
+    );
+    expect(result.status).toBe(200);
+    expect(result.body.data).toEqual({
+      email: "anna@example.com",
+      status: "subscribed",
+      consentSource: "footer",
+      consentAt: "2026-12-01T00:00:00.000Z",
+      unsubscribedAt: null,
+    });
+    expect(db.newsletterSubscriber.findUnique).toHaveBeenCalledWith({
+      where: { email: "anna@example.com" },
+      select: {
+        email: true,
+        status: true,
+        consentSource: true,
+        consentAt: true,
+        unsubscribedAt: true,
+      },
+    });
+    vi.mocked(checkMarketingManager).mockResolvedValue({
+      ok: false,
+      status: 403,
+    });
+    expect(
+      (await getNewsletterStatusHandler(get("/status?email=anna@example.com")))
+        .status,
+    ).toBe(403);
+  });
+  it("returns 400 for invalid email and 404 for an unknown subscriber", async () => {
+    vi.mocked(checkMarketingManager).mockResolvedValue({ ok: true });
+    expect(
+      (await getNewsletterStatusHandler(get("/status?email=invalid"))).status,
+    ).toBe(400);
+    expect(
+      (
+        await getNewsletterStatusHandler(
+          get("/status?email=unknown@example.com"),
+        )
+      ).status,
+    ).toBe(404);
   });
 });

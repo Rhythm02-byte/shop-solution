@@ -21,6 +21,7 @@ export async function listOutboxEmails({ limit }: OutboxQuery) {
     to: record.to,
     subject: record.subject,
     body: record.body,
+    htmlBody: record.htmlBody,
     subscriberId: record.subscriberId,
     sentAt: record.sentAt.toISOString(),
   }));

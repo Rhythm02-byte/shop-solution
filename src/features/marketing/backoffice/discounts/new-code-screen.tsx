@@ -22,6 +22,8 @@ import {
 import { cn } from "@/shared/utils/cn";
 import {
   createCode,
+  updateCode,
+  fetchCode,
   fetchSession,
   loginUrl,
   type DiscountCode,
@@ -29,6 +31,8 @@ import {
 import {
   firstErrorField,
   initialValues,
+  codeFormValues,
+  toUpdateCodeBody,
   mapApiFieldErrors,
   todayUtc,
   toCreateCodeBody,
@@ -47,15 +51,60 @@ const LIST_PATH = "/marketing/codes";
 const typeOptions: { value: DiscountCode["type"]; label: string }[] = [
   { value: "percent", label: "Percent" },
   { value: "fixed", label: "Fixed amount" },
+  { value: "free_shipping", label: "Free shipping" },
 ];
 
 function fieldId(field: FieldName) {
   return `code-form-${field}`;
 }
 
-export function NewCodeScreen() {
+export function EditCodeScreen({ id }: { id: string }) {
   const router = useRouter();
-  const [values, setValues] = useState<CodeFormValues>(initialValues);
+  const [code, setCode] = useState<DiscountCode | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetchCode(id).then((result) => {
+      if (cancelled) return;
+      if (result.ok) setCode(result.data);
+      else if (result.error.kind === "unauthorized")
+        router.push(
+          loginUrl(LIST_PATH + "/" + encodeURIComponent(id) + "/edit"),
+        );
+      else
+        setMessage(
+          result.error.kind === "forbidden"
+            ? texts.forbidden
+            : result.error.kind === "not_found"
+              ? texts.codeGone
+              : texts.unavailable,
+        );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, router]);
+  if (code) return <NewCodeScreen key={id} code={code} />;
+  return (
+    <section className="p-6">
+      <h1 className={pageHeading}>Edit discount code</h1>
+      {message ? (
+        <MessageBox message={{ kind: "error", text: message }} />
+      ) : (
+        <p role="status">Loading code ...</p>
+      )}
+    </section>
+  );
+}
+
+export function NewCodeScreen({ code }: { code?: DiscountCode } = {}) {
+  const router = useRouter();
+  const path = code
+    ? LIST_PATH + "/" + encodeURIComponent(code.id) + "/edit"
+    : NEW_PATH;
+  const [values, setValues] = useState<CodeFormValues>(() =>
+    code ? codeFormValues(code) : initialValues,
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<Message | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -66,8 +115,7 @@ export function NewCodeScreen() {
     let cancelled = false;
     fetchSession().then((session) => {
       if (cancelled || session.ok) return;
-      if (session.error.kind === "unauthorized")
-        router.push(loginUrl(NEW_PATH));
+      if (session.error.kind === "unauthorized") router.push(loginUrl(path));
       else if (session.error.kind === "forbidden") {
         setForbidden(true);
         setMessage({ kind: "error", text: texts.forbidden });
@@ -76,7 +124,7 @@ export function NewCodeScreen() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, path]);
 
   function update<K extends FieldName>(field: K, value: CodeFormValues[K]) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -114,10 +162,20 @@ export function NewCodeScreen() {
     setMessage(null);
     setSubmitting(true);
     const body = toCreateCodeBody(values);
-    const result = await createCode(body);
+    const patch = code && toUpdateCodeBody(values, codeFormValues(code));
+    if (patch && Object.keys(patch).length === 0) {
+      router.push(LIST_PATH);
+      return;
+    }
+    const result =
+      code && patch ? await updateCode(code.id, patch) : await createCode(body);
 
     if (result.ok) {
-      setFlash(texts.created(result.data.code));
+      setFlash(
+        code
+          ? "Code " + result.data.code + " was updated."
+          : texts.created(result.data.code),
+      );
       router.push(LIST_PATH);
       return; // the button stays on "Creating …" until the list appears
     }
@@ -125,12 +183,20 @@ export function NewCodeScreen() {
     setSubmitting(false);
     const error = result.error;
     if (error.kind === "unauthorized") {
-      router.push(loginUrl(NEW_PATH));
+      router.push(loginUrl(path));
     } else if (
       error.kind === "conflict" &&
       error.code === "code_already_exists"
     ) {
       showErrors({ code: texts.codeExists });
+    } else if (error.kind === "conflict") {
+      setMessage({
+        kind: "error",
+        text:
+          error.code === "shared_promotion"
+            ? "This code shares a promotion; its discount rules cannot be edited here."
+            : "The code changed. Reload and try again.",
+      });
     } else if (error.kind === "invalid") {
       setMessage({ kind: "error", text: texts.checkFields });
       showErrors(mapApiFieldErrors(error.fieldErrors, values, today));
@@ -151,7 +217,9 @@ export function NewCodeScreen() {
         "mx-auto flex w-full max-w-[960px] flex-col gap-[var(--space-3)] p-[var(--space-4)]",
       )}
     >
-      <h1 className={pageHeading}>New discount code</h1>
+      <h1 className={pageHeading}>
+        {code ? "Edit discount code" : "New discount code"}
+      </h1>
       <MessageBox message={message} />
 
       {forbidden ? null : (
@@ -299,13 +367,27 @@ export function NewCodeScreen() {
             />
           </div>
 
+          <TextField
+            error={errors.campaignId}
+            field="campaignId"
+            hint="Optional. The campaign receives credit for orders using this code."
+            label="Campaign ID"
+            onChange={(value) => update("campaignId", value)}
+            value={values.campaignId}
+          />
           <div className="flex flex-wrap gap-[var(--space-2)] pt-[var(--space-2)]">
             <Button
               className={primaryButton}
               disabled={submitting}
               type="submit"
             >
-              {submitting ? "Creating …" : "Create code"}
+              {submitting
+                ? code
+                  ? "Saving..."
+                  : "Creating …"
+                : code
+                  ? "Save changes"
+                  : "Create code"}
             </Button>
             <Button
               className={secondaryButton}

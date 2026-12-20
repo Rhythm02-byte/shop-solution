@@ -1,5 +1,9 @@
 import Decimal from "decimal.js";
-import type { CreateCodeBody, DiscountCode } from "./discount-code-client";
+import type {
+  CreateCodeBody,
+  DiscountCode,
+  UpdateCodeBody,
+} from "./discount-code-client";
 import { texts } from "./discount-code-texts";
 
 // Form rules from docs/ui-spec.md 6.1 and the mapping of S2 to POST /discounts/codes.
@@ -17,6 +21,7 @@ export type CodeFormValues = {
   /** MAR-21: comma-separated IDs; both empty = whole cart. */
   productIds: string;
   categoryIds: string;
+  campaignId: string;
 };
 
 export type FieldName = keyof CodeFormValues;
@@ -35,6 +40,7 @@ export const fieldOrder: FieldName[] = [
   "minOrderTotal",
   "productIds",
   "categoryIds",
+  "campaignId",
 ];
 
 export const initialValues: CodeFormValues = {
@@ -49,6 +55,7 @@ export const initialValues: CodeFormValues = {
   minOrderTotal: "",
   productIds: "",
   categoryIds: "",
+  campaignId: "",
 };
 
 const MAX_SCOPE_IDS = 100;
@@ -100,7 +107,7 @@ export function validateCodeForm(
     const valid =
       AMOUNT.test(text) &&
       decimal(text).gt(0) &&
-      decimal(text).lte(values.type === "percent" ? 100 : 99999999.99);
+      decimal(text).lte(values.type === "percent" ? 100 : 21474836.47);
     if (!valid)
       errors.value =
         values.type === "percent" ? texts.field.percent : texts.field.fixed;
@@ -133,7 +140,7 @@ export function validateCodeForm(
   const minOrder = values.minOrderTotal.trim();
   if (
     minOrder !== "" &&
-    (!AMOUNT.test(minOrder) || decimal(minOrder).gt(99999999.99))
+    (!AMOUNT.test(minOrder) || decimal(minOrder).gt(21474836.47))
   ) {
     errors.minOrderTotal = texts.field.minOrderTotal;
   }
@@ -170,7 +177,56 @@ export function toCreateCodeBody(values: CodeFormValues): CreateCodeBody {
   const categoryIds = parseIdList(values.categoryIds);
   if (productIds.length > 0) body.productIds = productIds;
   if (categoryIds.length > 0) body.categoryIds = categoryIds;
+  if (values.campaignId.trim()) body.campaignId = values.campaignId.trim();
   return body;
+}
+
+export function codeFormValues(code: DiscountCode): CodeFormValues {
+  return {
+    code: code.code,
+    type: code.type,
+    value: String(code.value),
+    currency: code.currency,
+    validFrom: code.validFrom.slice(0, 10),
+    validTo: code.validTo?.slice(0, 10) ?? "",
+    maxUses: code.maxUses?.toString() ?? "",
+    maxUsesPerCustomer: code.maxUsesPerCustomer?.toString() ?? "",
+    minOrderTotal: code.minOrderTotal?.toString() ?? "",
+    productIds: code.productIds.join(", "),
+    categoryIds: code.categoryIds.join(", "),
+    campaignId: code.campaignId ?? "",
+  };
+}
+
+/** Send only changed fields. Unchanged dates retain their original time of day. */
+export function toUpdateCodeBody(
+  values: CodeFormValues,
+  original: CodeFormValues,
+): UpdateCodeBody {
+  const create = toCreateCodeBody(values);
+  const patch: UpdateCodeBody = {};
+  if (values.code !== original.code) patch.code = create.code;
+  if (values.type !== original.type) patch.type = create.type;
+  if (values.value !== original.value || values.type !== original.type)
+    patch.value = create.value ?? 0;
+  if (values.currency !== original.currency) patch.currency = create.currency;
+  if (values.validFrom !== original.validFrom)
+    patch.validFrom = create.validFrom ?? new Date().toISOString();
+  if (values.validTo !== original.validTo)
+    patch.validTo = create.validTo ?? null;
+  if (values.maxUses !== original.maxUses)
+    patch.maxUses = create.maxUses ?? null;
+  if (values.maxUsesPerCustomer !== original.maxUsesPerCustomer)
+    patch.maxUsesPerCustomer = create.maxUsesPerCustomer ?? null;
+  if (values.minOrderTotal !== original.minOrderTotal)
+    patch.minOrderTotal = create.minOrderTotal ?? null;
+  if (values.productIds !== original.productIds)
+    patch.productIds = create.productIds ?? [];
+  if (values.categoryIds !== original.categoryIds)
+    patch.categoryIds = create.categoryIds ?? [];
+  if (values.campaignId !== original.campaignId)
+    patch.campaignId = create.campaignId ?? null;
+  return patch;
 }
 
 const fallbackFieldText: Partial<Record<FieldName, string>> = {
@@ -182,6 +238,7 @@ const fallbackFieldText: Partial<Record<FieldName, string>> = {
   minOrderTotal: texts.field.minOrderTotal,
   productIds: texts.field.scopeIds,
   categoryIds: texts.field.scopeIds,
+  campaignId: "Enter an existing campaign ID.",
 };
 
 /**

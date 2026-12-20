@@ -14,6 +14,8 @@ export const discountCodeSchema = z.object({
   validFrom: z.string(),
   validTo: z.string().nullable(),
   maxUses: z.number().int().nullable(),
+  maxUsesPerCustomer: z.number().int().nullable(),
+  campaignId: z.string().nullable().default(null),
   minOrderTotal: z.number().nullable(),
   active: z.boolean(),
   // MAR-21: scope. Missing (older answers) = whole cart.
@@ -134,6 +136,7 @@ export type CreateCodeBody = {
   minOrderTotal?: number;
   productIds?: string[];
   categoryIds?: string[];
+  campaignId?: string;
 };
 
 export function createCode(body: CreateCodeBody) {
@@ -141,6 +144,41 @@ export function createCode(body: CreateCodeBody) {
     method: "POST",
     body: JSON.stringify(body),
   });
+}
+
+export type UpdateCodeBody = Partial<
+  Omit<
+    CreateCodeBody,
+    | "validTo"
+    | "maxUses"
+    | "maxUsesPerCustomer"
+    | "minOrderTotal"
+    | "campaignId"
+  >
+> & {
+  validTo?: string | null;
+  maxUses?: number | null;
+  maxUsesPerCustomer?: number | null;
+  minOrderTotal?: number | null;
+  campaignId?: string | null;
+};
+
+export function fetchCode(id: string) {
+  return apiRequest(
+    "/discounts/codes/" + encodeURIComponent(id),
+    discountCodeSchema,
+  );
+}
+
+export function updateCode(id: string, body: UpdateCodeBody) {
+  return apiRequest(
+    "/discounts/codes/" + encodeURIComponent(id),
+    discountCodeSchema,
+    {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    },
+  );
 }
 
 export function deactivateCode(id: string) {

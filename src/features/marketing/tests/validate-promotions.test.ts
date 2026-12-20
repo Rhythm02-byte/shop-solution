@@ -60,6 +60,7 @@ describe("validate with automatic promotions (MAR-21)", () => {
       campaignId: null,
       appliedBy: "promotion",
       promotionId: PROMO_ID,
+      shippingDiscount: 0,
       items: [
         { productId: "p-1", discount: 2.5 },
         { productId: "p-2", discount: 3 },
@@ -102,6 +103,33 @@ describe("validate with automatic promotions (MAR-21)", () => {
     });
   });
 
+  it("compares the shipping saving with merchandise promotions without changing item discounts", async () => {
+    vi.mocked(db.discountCode.findUnique).mockResolvedValue(
+      codeRecord({ type: "free_shipping", value: 0 }),
+    );
+    expect(
+      await validateDiscount({ ...request("ship"), shippingCost: 7 }, now),
+    ).toMatchObject({
+      appliedBy: "code",
+      discountTotal: 0,
+      shippingDiscount: 7,
+      items: items.map(({ productId }) => ({ productId, discount: 0 })),
+    });
+    expect(
+      await validateDiscount({ ...request("ship"), shippingCost: 4.9 }, now),
+    ).toMatchObject({
+      appliedBy: "promotion",
+      discountTotal: 6.7,
+      shippingDiscount: 0,
+    });
+    vi.mocked(db.promotion.findMany).mockResolvedValue([]);
+    expect(await validateDiscount(request("ship"), now)).toMatchObject({
+      appliedBy: "code",
+      discountTotal: 0,
+      shippingDiscount: 0,
+    });
+  });
+
   it("case 3: a valid code but the promotion gives more → promotion, campaignId null", async () => {
     vi.mocked(db.discountCode.findUnique).mockResolvedValue(codeRecord());
     const result = await validateDiscount(request("save"), now);
@@ -125,6 +153,7 @@ describe("validate with automatic promotions (MAR-21)", () => {
       campaignId: null,
       appliedBy: null,
       promotionId: null,
+      shippingDiscount: 0,
       items: [
         { productId: "p-1", discount: 0 },
         { productId: "p-2", discount: 0 },

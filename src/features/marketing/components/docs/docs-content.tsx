@@ -104,6 +104,7 @@ const validateResult = {
   campaignId: null,
   appliedBy: "promotion",
   promotionId: m1Promotion.promotionId,
+  shippingDiscount: 0,
   items: [
     { productId: "M1", discount: 5.99 },
     { productId: "M2", discount: 0 },
@@ -284,6 +285,7 @@ console.log(result.data);`,
             The discount a cart gets at checkout, with the amount per line.
             Public and read-only: nothing is ordered or counted. Send{" "}
             <code>code</code> when the customer typed a discount code.
+            Free-shipping codes return a separate <code>shippingDiscount</code>.
           </p>
           <Section title="Request body">
             <Table
@@ -312,6 +314,12 @@ console.log(result.data);`,
                   "string",
                   "Optional",
                   "Needed for per-customer code limits. Guests skip them.",
+                ],
+                [
+                  <code key="s">shippingCost</code>,
+                  "number",
+                  "Optional",
+                  "Shipping before discounts, in the cart currency.",
                 ],
               ]}
             />
@@ -352,6 +360,7 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
                       campaignId: null,
                       appliedBy: null,
                       promotionId: null,
+                      shippingDiscount: 0,
                       items: [
                         { productId: "M1", discount: 0 },
                         { productId: "M2", discount: 0 },
@@ -444,6 +453,11 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
                 `${api}/newsletter/subscribers/export`,
                 "The same list as CSV.",
               ],
+              [
+                "GET",
+                `${api}/newsletter/status?email=`,
+                "Current consent status (manager only).",
+              ],
             ]}
           />
         </div>
@@ -453,7 +467,7 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
         <div className="space-y-10">
           <p className="leading-7 text-muted-foreground">
             One email to every subscribed person. Emails are stored in the
-            outbox, not sent.
+            outbox in plain text and HTML.
           </p>
           <Table
             headers={["Method", "Path", "What it does"]}
@@ -464,7 +478,16 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
               ["POST", `${api}/campaigns/{id}/send`, "Send now."],
               ["POST", `${api}/campaigns/{id}/schedule`, "Send later."],
               ["DELETE", `${api}/campaigns/{id}/schedule`, "Back to draft."],
-              ["POST", `${api}/campaigns/send-due`, "Send what is due."],
+              [
+                "POST",
+                `${api}/campaigns/send-due`,
+                "Send what is due (manager).",
+              ],
+              [
+                "GET",
+                `${api}/campaigns/send-due`,
+                "Scheduled worker trigger (bearer scheduler token).",
+              ],
               [
                 "POST",
                 `${api}/campaigns/ai-draft`,
@@ -487,7 +510,12 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
               [
                 "POST",
                 `${api}/events`,
-                "order.placed or order.cancelled (202).",
+                "order.placed or order.cancelled (202). Deduplicated by source and event ID.",
+              ],
+              [
+                "GET",
+                `${api}/orders/{orderId}/discounts`,
+                "Persisted code discount and line allocations for Accounting and Marketplace.",
               ],
             ]}
           />
@@ -512,8 +540,8 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
       return (
         <div className="space-y-10">
           <p className="leading-7 text-muted-foreground">
-            Codes customers type at checkout. Reading needs{" "}
-            <code>promotions:read</code>, changing needs{" "}
+            Percent, fixed amount and free-shipping codes customers type at
+            checkout. Reading needs <code>promotions:read</code>, changing needs{" "}
             <code>promotions:write</code>. The screen at{" "}
             <Link className={linkClass} href="/marketing/codes">
               /marketing/codes
@@ -530,6 +558,11 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
                 "List codes, latest start first.",
               ],
               ["GET", `${api}/discounts/codes/{id}`, "Get one code."],
+              [
+                "PATCH",
+                `${api}/discounts/codes/{id}`,
+                "Edit a code; omitted fields stay the same.",
+              ],
               [
                 "POST",
                 `${api}/discounts/codes/{id}/deactivate`,
@@ -865,6 +898,16 @@ const tools = await client.tools();`}
                 "The promotions:read or promotions:write permission is missing.",
               ],
               ["404", "promotion_not_found", "No promotion with that id."],
+              [
+                "429",
+                "rate_limited",
+                "Too many public tracking or event requests. Retry after the indicated number of seconds.",
+              ],
+              [
+                "503",
+                "rate_limit_unavailable",
+                "The public request counter is unavailable.",
+              ],
               [
                 "503",
                 "identity_unavailable",

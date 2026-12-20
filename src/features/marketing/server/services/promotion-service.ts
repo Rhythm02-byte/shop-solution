@@ -116,7 +116,17 @@ export async function assertScopeExists(
 }
 
 /** The value columns for a type: exactly one of percentBasisPoints / fixedMinor is set. */
-export function valueColumns(type: "percent" | "fixed", value: number) {
+export function valueColumns(
+  type: "percent" | "fixed" | "free_shipping",
+  value: number,
+) {
+  if (type === "free_shipping")
+    return {
+      type: "FREE_SHIPPING" as const,
+      percentBasisPoints: null,
+      fixedMinor: null,
+      currency: null,
+    };
   return type === "percent"
     ? {
         type: "PERCENT" as const,

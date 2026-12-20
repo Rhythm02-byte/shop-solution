@@ -38,6 +38,7 @@ describe("validateDiscount", () => {
       campaignId: null,
       appliedBy: null,
       promotionId: null,
+      shippingDiscount: 0,
       items: [{ productId: "p-1", discount: 0 }],
     });
   });
@@ -326,5 +327,33 @@ describe("validateDiscount", () => {
     ).not.toHaveBeenCalled();
     expect(result.valid).toBe(false);
     expect(result).toMatchObject({ reasonCode: "code_not_found" });
+  });
+});
+
+it("revalidates a code that expires between cart validation and placing the order", async () => {
+  const end = new Date("2026-12-20T12:00:00Z");
+  vi.mocked(db.discountCode.findUnique).mockResolvedValue(
+    codeRow({
+      code: "SAVE10",
+      value: "10",
+      validFrom: new Date(end.getTime() - 60_000),
+      validTo: end,
+    }),
+  );
+  const cart = {
+    code: "SAVE10",
+    currency: "EUR",
+    items: [{ productId: "p-1", unitPrice: 29.95, quantity: 2 }],
+  };
+  expect(await validateDiscount(cart, end)).toMatchObject({
+    valid: true,
+    discountTotal: 5.99,
+  });
+  expect(
+    await validateDiscount(cart, new Date(end.getTime() + 1)),
+  ).toMatchObject({
+    valid: false,
+    reasonCode: "code_expired",
+    discountTotal: 0,
   });
 });

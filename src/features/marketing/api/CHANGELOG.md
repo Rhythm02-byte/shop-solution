@@ -2,6 +2,24 @@
 
 Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/marketing`.
 
+## 0.14.0 (20 Dec 2026): remaining migration and review
+
+- PATCH /discounts/codes/{id} and the code edit screen validate changes against the existing code; optional limits, end date, campaign and scope can be cleared.
+- GET /health restores the original Marketing liveness endpoint.
+- Restored the public embeddable newsletter signup/demo and Marketing checkout demo.
+- Scheduled campaigns have a standalone worker and an authenticated scheduler trigger.
+- Campaign tracking accepts safe shop destinations. CloudEvents are deduplicated by source and ID.
+- Public tracking, experiment assignment/conversion and order events have database-backed rate limiting, with 429 and Retry-After.
+- Additive migrations introduce Marketing request counters and event receipts.
+
+## 0.13.0 (20 Dec 2026): remaining Marketing MVP ports
+
+- Free-shipping codes, optional `shippingCost` and separate `shippingDiscount` in validation (MAR-25).
+- `GET /orders/{orderId}/discounts` reads recorded allocations and shipping savings. Cancelled or reversed orders free code usage and are excluded from attribution (MAR-25, MAR-27).
+- Manager-only `GET /newsletter/status`, optional subscription source and transactional consent history (MAR-30).
+- Confirmation and campaign emails have shared templates, plain text and an optional HTML alternative in the outbox (MAR-34).
+- The additive migration adds `marketing_consent_event`, `newsletter_subscriber.consentSource` and `marketing_outbox_email.htmlBody`. Existing source and HTML fields remain null until generated.
+
 ## 0.12.0 (13 Dec 2026): back-office screens from the team repository
 
 The screens of the team repository (sidebar, list pages, create pages, dialogs), in the shop's colours.

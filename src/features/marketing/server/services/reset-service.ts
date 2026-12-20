@@ -61,6 +61,8 @@ export async function resetMarketingData() {
     db.campaign.deleteMany({
       where: { marketing: { isNot: null }, promotions: { none: {} } },
     }),
+    db.marketingReceivedEvent.deleteMany(),
+    db.marketingRateLimit.deleteMany(),
   ]);
   return {
     deleted: {

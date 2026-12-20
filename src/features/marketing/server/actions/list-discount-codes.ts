@@ -15,16 +15,22 @@ import { asManager } from "./api-handlers";
 /** Newest start first. active=false also lists codes whose promotion was switched off. */
 export async function listDiscountCodes({
   active,
+  campaignId,
   limit,
   offset,
 }: Partial<DiscountCodeFilter>) {
   const records = await db.discountCode.findMany({
-    where:
-      active === undefined
+    where: {
+      ...(campaignId === undefined ? {} : { promotion: { campaignId } }),
+      ...(active === undefined
         ? {}
         : active
-          ? { active: true, promotion: { active: true } }
-          : { OR: [{ active: false }, { promotion: { active: false } }] },
+          ? {
+              active: true,
+              promotion: { active: true, ...(campaignId && { campaignId }) },
+            }
+          : { OR: [{ active: false }, { promotion: { active: false } }] }),
+    },
     include: discountCodeInclude,
     skip: offset,
     take: limit,

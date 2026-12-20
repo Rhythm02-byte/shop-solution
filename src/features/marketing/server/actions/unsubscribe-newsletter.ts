@@ -1,8 +1,8 @@
 import "server-only";
 
-import { db } from "@/server/db";
 import { tokenQuerySchema } from "../../schemas/newsletter.schema";
 import { redirectToNewsletterResult } from "../../utils/newsletter-result";
+import { consentTransaction } from "../consent-transaction";
 
 export type UnsubscribeResult = "unsubscribed" | "invalid";
 
@@ -11,17 +11,32 @@ export type UnsubscribeResult = "unsubscribed" | "invalid";
 export async function unsubscribeNewsletter(
   token: string,
 ): Promise<UnsubscribeResult> {
-  const { count } = await db.newsletterSubscriber.updateMany({
-    where: { token, status: { not: "unsubscribed" } },
-    data: { status: "unsubscribed", unsubscribedAt: new Date() },
+  return consentTransaction(async (tx) => {
+    const subscriber = await tx.newsletterSubscriber.findUnique({
+      where: { token },
+    });
+    if (!subscriber) return "invalid";
+    const occurredAt = new Date();
+    const changed = subscriber.status !== "unsubscribed";
+    if (changed) {
+      const { count } = await tx.newsletterSubscriber.updateMany({
+        where: { token, status: { not: "unsubscribed" } },
+        data: { status: "unsubscribed", unsubscribedAt: occurredAt },
+      });
+      if (count !== 1) return "invalid";
+    }
+    await tx.marketingConsentEvent.create({
+      data: {
+        subscriberId: subscriber.id,
+        action: "unsubscribe",
+        source: "unsubscribe_link",
+        occurredAt,
+        resultingStatus: "unsubscribed",
+        changed,
+      },
+    });
+    return "unsubscribed";
   });
-  if (count === 1) return "unsubscribed";
-
-  const known = await db.newsletterSubscriber.findUnique({
-    where: { token },
-    select: { id: true },
-  });
-  return known ? "unsubscribed" : "invalid";
 }
 
 // GET /newsletter/unsubscribe?token= (public: the link in every newsletter email)

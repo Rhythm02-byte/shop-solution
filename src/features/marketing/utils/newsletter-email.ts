@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { renderEmailTemplate } from "./email-template";
 
 export const CONFIRM_PATH = "/api/v1/marketing/newsletter/confirm";
 export const UNSUBSCRIBE_PATH = "/api/v1/marketing/newsletter/unsubscribe";
@@ -25,14 +26,14 @@ export function buildUnsubscribeLink(baseUrl: string, token: string) {
 
 // The double opt-in email. It is stored in marketing_outbox_email, never sent to a mail server.
 export function buildConfirmationEmail(baseUrl: string, token: string) {
-  return {
+  return renderEmailTemplate({
     subject: "Please confirm your newsletter subscription",
-    body: [
+    unsubscribeUrl: buildUnsubscribeLink(baseUrl, token),
+    content: [
       "Thanks for subscribing to our newsletter.",
       "Please confirm your email address by opening this link:",
       buildConfirmLink(baseUrl, token),
       "If you did not sign up, you can ignore this email.",
-      `Unsubscribe: ${buildUnsubscribeLink(baseUrl, token)}`,
-    ].join("\n\n"),
-  };
+    ],
+  });
 }

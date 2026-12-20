@@ -6,6 +6,7 @@ import { normalizeCode } from "../../utils/normalize-code";
 import { toRuleCode } from "./discount-rule-mapper";
 import {
   calculateDiscount,
+  calculateShippingDiscount,
   checkEligibility,
   promotionDiscount,
   selectBestDiscount,
@@ -91,7 +92,7 @@ export function bestPromotion(
 // Promotions never create redemptions. The four cases are documented at /discounts/validate in the contract.
 // TODO(MKT-15): use attributionToken for attribution.
 export async function validateDiscount(
-  { code, customerId, currency, items }: ValidateRequest,
+  { code, customerId, currency, shippingCost, items }: ValidateRequest,
   now = new Date(),
 ) {
   const cart = { currency, items };
@@ -101,6 +102,7 @@ export async function validateDiscount(
     campaignId: null,
     appliedBy: null,
     promotionId: null,
+    shippingDiscount: 0,
     items: items.map(({ productId }) => ({ productId, discount: 0 })),
   };
   const promotions = await listActivePromotions(now);
@@ -111,6 +113,7 @@ export async function validateDiscount(
     campaignId: null,
     appliedBy: "promotion" as const,
     promotionId: promotion.id,
+    shippingDiscount: 0,
     items: itemsJson(promotion.discount),
   };
 
@@ -146,12 +149,16 @@ export async function validateDiscount(
   }
 
   const discount = calculateDiscount(found!.ruleCode, items);
+  const shippingDiscount = calculateShippingDiscount(
+    found!.ruleCode,
+    shippingCost,
+  );
   const winner = selectBestDiscount([
     {
       source: "code" as const,
       id: found!.id,
       validFrom: found!.ruleCode.validFrom,
-      discountTotal: discount.discountTotal,
+      discountTotal: discount.discountTotal.add(shippingDiscount),
     },
     ...(promotion ? [promotion] : []),
   ]);
@@ -167,6 +174,7 @@ export async function validateDiscount(
     campaignId: found!.campaignId,
     appliedBy: "code" as const,
     promotionId: null,
+    shippingDiscount: toJson(shippingDiscount),
     items: itemsJson(discount),
   };
 }

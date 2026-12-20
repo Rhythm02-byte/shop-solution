@@ -305,23 +305,39 @@ export function CodeListScreen() {
                   <StatusBadge active={code.active} />
                 </TableCell>
                 <TableCell className="px-[var(--space-2)]">
-                  {code.active ? (
-                    <Button
-                      aria-label={`Deactivate ${code.code}`}
+                  <div className="flex flex-wrap gap-2">
+                    <Link
                       className={cn(
                         secondaryButton,
                         "min-h-9 py-[var(--space-1)]",
                       )}
-                      onClick={() => openDialog(code)}
-                      ref={(element: HTMLButtonElement | null) => {
-                        if (element) rowButtons.current.set(code.id, element);
-                        else rowButtons.current.delete(code.id);
-                      }}
-                      type="button"
+                      href={
+                        "/marketing/codes/" +
+                        encodeURIComponent(code.id) +
+                        "/edit"
+                      }
+                      aria-label={"Edit " + code.code}
                     >
-                      Deactivate
-                    </Button>
-                  ) : null}
+                      Edit
+                    </Link>
+                    {code.active ? (
+                      <Button
+                        aria-label={`Deactivate ${code.code}`}
+                        className={cn(
+                          secondaryButton,
+                          "min-h-9 py-[var(--space-1)]",
+                        )}
+                        onClick={() => openDialog(code)}
+                        ref={(element: HTMLButtonElement | null) => {
+                          if (element) rowButtons.current.set(code.id, element);
+                          else rowButtons.current.delete(code.id);
+                        }}
+                        type="button"
+                      >
+                        Deactivate
+                      </Button>
+                    ) : null}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}

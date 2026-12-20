@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("../server/actions/check-public-rate-limit", () => ({
+  checkPublicRateLimit: vi.fn(async () => null),
+}));
 const db = vi.hoisted(() => ({
   order: { findUnique: vi.fn() },
   orderDiscount: { findFirst: vi.fn() },
@@ -8,9 +11,12 @@ const db = vi.hoisted(() => ({
   marketingCampaignClick: { findUnique: vi.fn(), create: vi.fn() },
   marketingAttribution: { upsert: vi.fn() },
   newsletterSubscriber: { findUnique: vi.fn() },
+  marketingReceivedEvent: { createMany: vi.fn() },
+  $transaction: vi.fn(),
 }));
 vi.mock("@/server/db", () => ({ db }));
 
+import { checkPublicRateLimit } from "../server/actions/check-public-rate-limit";
 import { attributeOrder } from "../server/actions/attribute-order";
 import { receiveOrderEventHandler } from "../server/actions/receive-order-event";
 import { campaignClickHandler } from "../server/actions/record-campaign-click";
@@ -25,6 +31,9 @@ const post = (body: unknown) =>
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(checkPublicRateLimit).mockResolvedValue(null);
+  db.$transaction.mockImplementation((fn) => fn(db));
+  db.marketingReceivedEvent.createMany.mockResolvedValue({ count: 1 });
   db.order.findUnique.mockResolvedValue({ placedAt: now });
   db.marketingCampaignClick.findUnique.mockResolvedValue({
     campaignId: "linked",
@@ -63,6 +72,15 @@ describe("attribution", () => {
     expect(db.marketingAttribution.upsert).not.toHaveBeenCalled();
   });
 
+  it("does not attribute an already cancelled order even if its placed event arrives late", async () => {
+    db.order.findUnique.mockResolvedValue({
+      placedAt: now,
+      status: "CANCELLED",
+    });
+    expect(await attributeOrder("o1", "mkt_1", now)).toBeNull();
+    expect(db.marketingAttribution.upsert).not.toHaveBeenCalled();
+  });
+
   it("answers checkout's event with 202 and a bad one with 400", async () => {
     const event = {
       specversion: "1.0",
@@ -88,4 +106,61 @@ describe("attribution", () => {
     expect(target.host).toBe("localhost:3000");
     expect(target.searchParams.get("mkt")).toMatch(/^mkt_/);
   });
+});
+
+it("processes a source and event id once, including retries with altered payloads", async () => {
+  const event = {
+    specversion: "1.0",
+    type: "order.placed",
+    source: "/storefront",
+    id: "evt-1",
+    data: { orderId: "o1" },
+  };
+  db.marketingReceivedEvent.createMany
+    .mockResolvedValueOnce({ count: 1 })
+    .mockResolvedValueOnce({ count: 0 });
+  expect((await receiveOrderEventHandler(post(event))).status).toBe(202);
+  expect(
+    (
+      await receiveOrderEventHandler(
+        post({ ...event, data: { orderId: "o2" } }),
+      )
+    ).status,
+  ).toBe(202);
+  expect(db.marketingReceivedEvent.createMany).toHaveBeenCalledWith({
+    data: { source: "/storefront", eventId: "evt-1", type: "order.placed" },
+    skipDuplicates: true,
+  });
+  expect(db.order.findUnique).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a safe destination and strips an injected token when the campaign is unknown", async () => {
+  db.marketingCampaign.findUnique.mockResolvedValue(null);
+  const response = await campaignClickHandler(
+    new Request(
+      "http://localhost/m/c/c1?to=" +
+        encodeURIComponent("/products?mkt=forged&sort=new"),
+    ),
+    { params: Promise.resolve({ campaignId: "c1" }) },
+  );
+  const target = new URL(response.headers.get("location")!);
+  expect(target.pathname).toBe("/products");
+  expect(target.searchParams.get("sort")).toBe("new");
+  expect(target.searchParams.has("mkt")).toBe(false);
+});
+
+it("rejects rate-limited events and tracking clicks before recording them", async () => {
+  vi.mocked(checkPublicRateLimit).mockImplementation(
+    async () => new Response(null, { status: 429 }),
+  );
+  expect((await receiveOrderEventHandler(post({}))).status).toBe(429);
+  expect(
+    (
+      await campaignClickHandler(new Request("http://localhost/m/c/c1"), {
+        params: Promise.resolve({ campaignId: "c1" }),
+      })
+    ).status,
+  ).toBe(429);
+  expect(db.$transaction).not.toHaveBeenCalled();
+  expect(db.marketingCampaignClick.create).not.toHaveBeenCalled();
 });

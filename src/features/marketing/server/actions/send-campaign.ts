@@ -5,9 +5,8 @@ import { db } from "@/server/db";
 import { campaignIdSchema } from "../../schemas/campaign.schema";
 import { buildCampaignEmail } from "../../utils/campaign-email";
 import { ok } from "../../utils/http";
-import { asManager } from "./api-handlers";
 import { notDraft, type IdContext } from "./campaign-responses";
-import { appBaseUrl } from "./subscribe-newsletter";
+import { appBaseUrl } from "../app-base-url";
 
 /**
  * Stores one outbox email per subscribed person. The status change comes first and only matches a
@@ -49,7 +48,11 @@ export function sendCampaign(
 }
 
 // POST /campaigns/{id}/send
-export function sendCampaignHandler(request: Request, context: IdContext) {
+export async function sendCampaignHandler(
+  request: Request,
+  context: IdContext,
+) {
+  const { asManager } = await import("./api-handlers");
   return asManager(request, "promotions:write", async () => {
     const id = campaignIdSchema.safeParse((await context.params).id);
     const sent = id.success && (await sendCampaign(id.data));

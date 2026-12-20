@@ -18,6 +18,7 @@ export {
 } from "./actions/subscribe-newsletter";
 export { confirmNewsletterHandler } from "./actions/confirm-newsletter";
 export { unsubscribeNewsletterHandler } from "./actions/unsubscribe-newsletter";
+export { getNewsletterStatusHandler } from "./actions/get-newsletter-status";
 export { listOutboxEmailsHandler } from "./actions/list-outbox-emails";
 export { NewsletterResult } from "../components/newsletter-result";
 export { listPublicActivePromotions } from "./services/promotion-service";
@@ -33,6 +34,11 @@ export { ExperimentDemo } from "../components/experiment-demo";
 export { createDiscountCodeHandler } from "./actions/create-discount-code";
 export { listDiscountCodesHandler } from "./actions/list-discount-codes";
 export { getDiscountCodeHandler } from "./actions/get-discount-code";
+export { updateDiscountCodeHandler } from "./actions/update-discount-code";
+export {
+  getOrderDiscounts,
+  getOrderDiscountsHandler,
+} from "./actions/get-order-discounts";
 export { deactivateDiscountCodeHandler } from "./actions/deactivate-discount-code";
 export {
   exportSubscribersHandler,
@@ -47,7 +53,10 @@ export {
   cancelScheduleHandler,
   scheduleCampaignHandler,
 } from "./actions/schedule-campaign";
-export { sendDueCampaignsHandler } from "./actions/send-due-campaigns";
+export {
+  sendDueCampaignsHandler,
+  scheduledCampaignsHandler,
+} from "./actions/send-due-campaigns";
 export { draftCampaignEmailHandler } from "./actions/draft-campaign-email";
 export { campaignClickHandler } from "./actions/record-campaign-click";
 export { receiveOrderEventHandler } from "./actions/receive-order-event";
@@ -64,3 +73,4 @@ export { DocsLayout } from "../components/docs/docs-layout";
 export { DocsContent } from "../components/docs/docs-content";
 export { docPages } from "../docs/navigation";
 export { openApiJsonResponse, openApiYamlResponse } from "./docs";
+export { marketingHealthHandler } from "./actions/get-health";

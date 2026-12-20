@@ -37,6 +37,7 @@ export function toDiscountCodeDto(record: DiscountCodeRecord) {
     maxUsesPerCustomer: record.maxUsesPerCustomer,
     uses: record._count.applications,
     active: record.active && promotion.active,
+    campaignId: promotion.campaignId ?? null,
     productIds: promotion.products.map((p) => p.productId),
     categoryIds: promotion.categories.map((c) => c.categoryId),
   };
@@ -50,5 +51,11 @@ export const discountCodeInclude = {
       categories: { select: { categoryId: true } },
     },
   },
-  _count: { select: { applications: { where: { reversedAt: null } } } },
+  _count: {
+    select: {
+      applications: {
+        where: { reversedAt: null, order: { status: { not: "CANCELLED" } } },
+      },
+    },
+  },
 } as const;

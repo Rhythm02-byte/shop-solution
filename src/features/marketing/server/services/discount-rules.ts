@@ -170,7 +170,7 @@ export function calculateDiscount(
   const discounts = {
     percent: () => percentDiscounts(code.value, lineTotals),
     fixed: () => fixedDiscounts(code.value, lineTotals),
-    // TODO(MKT-21): shipping is not in our cart, so free shipping gives no item discount yet.
+    // Shipping is returned separately from the line discounts.
     free_shipping: () => lineTotals.map(() => money(0)),
   }[code.type]();
 
@@ -181,6 +181,13 @@ export function calculateDiscount(
       discount: discounts[index],
     })),
   };
+}
+
+export function calculateShippingDiscount(
+  code: Pick<RuleCode, "type">,
+  shippingCost?: number,
+) {
+  return money(code.type === "free_shipping" ? (shippingCost ?? 0) : 0);
 }
 
 /** A promotion counts only while active and inside its window (validTo inclusive). */

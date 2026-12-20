@@ -1,5 +1,7 @@
 import "server-only";
 
+import { checkPublicRateLimit } from "./check-public-rate-limit";
+
 import { db } from "@/server/db";
 import {
   experimentIdSchema,
@@ -38,6 +40,8 @@ export async function assignExperimentVariantHandler(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const limited = await checkPublicRateLimit(request, "assignment");
+  if (limited) return limited;
   const id = experimentIdSchema.safeParse((await context.params).id);
   const input = visitorSchema.safeParse(
     Object.fromEntries(new URL(request.url).searchParams),

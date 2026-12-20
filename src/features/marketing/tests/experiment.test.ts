@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("../server/actions/check-public-rate-limit", () => ({
+  checkPublicRateLimit: vi.fn(async () => null),
+}));
 const session = vi.hoisted(() => vi.fn());
 vi.mock("../server/session", () => ({ checkMarketingManager: session }));
 const db = vi.hoisted(() => ({
@@ -18,6 +21,7 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock("@/server/db", () => ({ db }));
 
+import { checkPublicRateLimit } from "../server/actions/check-public-rate-limit";
 import { experimentCreateSchema } from "../schemas/experiment.schema";
 import { assignExperimentVariantHandler } from "../server/actions/assign-experiment-variant";
 import { createExperimentHandler } from "../server/actions/create-experiment";
@@ -33,6 +37,7 @@ const experiment = { id: "e1", variantA: "Old", variantB: "New", percentA: 50 };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(checkPublicRateLimit).mockResolvedValue(null);
   session.mockResolvedValue({ ok: true });
 });
 
@@ -114,4 +119,28 @@ describe("experiment routes", () => {
     expect((await createExperimentHandler(post({}))).status).toBe(401);
     expect(db.marketingExperiment.create).not.toHaveBeenCalled();
   });
+});
+
+it("rate-limits assignment and conversions before updating analytics", async () => {
+  vi.mocked(checkPublicRateLimit).mockImplementation(
+    async () => new Response(null, { status: 429 }),
+  );
+  expect(
+    (
+      await assignExperimentVariantHandler(
+        new Request(url + "?visitorId=visitor-1"),
+        context,
+      )
+    ).status,
+  ).toBe(429);
+  expect(
+    (
+      await recordExperimentConversionHandler(
+        post({ visitorId: "visitor-1" }),
+        context,
+      )
+    ).status,
+  ).toBe(429);
+  expect(db.marketingExperimentVisitor.upsert).not.toHaveBeenCalled();
+  expect(db.marketingExperimentVisitor.updateMany).not.toHaveBeenCalled();
 });

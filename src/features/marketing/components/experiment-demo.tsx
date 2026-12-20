@@ -23,7 +23,12 @@ export function ExperimentDemo({ experimentId }: { experimentId: string }) {
   useEffect(() => {
     fetch(`${base}/assignment?visitorId=${visitorId()}`)
       .then(async (response) => {
-        if (!response.ok) return setMessage("This experiment was not found.");
+        if (response.status === 429)
+          return setMessage("Too many requests. Try again shortly.");
+        if (response.status === 404)
+          return setMessage("This experiment was not found.");
+        if (!response.ok)
+          return setMessage("Could not reach the server. Reload the page.");
         setShown((await response.json()).data);
         setMessage("");
       })

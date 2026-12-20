@@ -39,6 +39,8 @@ vi.mock("@/server/db", () => ({
     newsletterSubscriber: { deleteMany: vi.fn() },
     marketingOutboxEmail: { deleteMany: vi.fn() },
     marketingExperiment: { deleteMany: vi.fn() },
+    marketingReceivedEvent: { deleteMany: vi.fn() },
+    marketingRateLimit: { deleteMany: vi.fn() },
     campaign: { deleteMany: vi.fn() },
     $transaction: vi.fn(),
   },

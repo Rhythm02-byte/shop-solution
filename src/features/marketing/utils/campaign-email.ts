@@ -1,4 +1,5 @@
 import { buildUnsubscribeLink } from "./newsletter-email";
+import { renderEmailTemplate } from "./email-template";
 
 /** Every campaign email ends with the reader's own unsubscribe link. */
 export function buildCampaignEmail(
@@ -6,12 +7,12 @@ export function buildCampaignEmail(
   baseUrl: string,
   subscriber: { id: string; token: string },
 ) {
-  return {
+  return renderEmailTemplate({
     subject: campaign.subject,
-    body: [
+    unsubscribeUrl: buildUnsubscribeLink(baseUrl, subscriber.token),
+    content: [
       campaign.body,
       `Visit our shop: ${new URL(`/m/c/${campaign.campaignId}?s=${subscriber.id}`, baseUrl)}`,
-      `Unsubscribe: ${buildUnsubscribeLink(baseUrl, subscriber.token)}`,
-    ].join("\n\n"),
-  };
+    ],
+  });
 }

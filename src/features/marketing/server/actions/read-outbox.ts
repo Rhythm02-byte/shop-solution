@@ -44,7 +44,7 @@ export async function getOutboxEmail(id: string) {
     include,
   });
   return record
-    ? { ...summary(record), body: record.body, htmlBody: null }
+    ? { ...summary(record), body: record.body, htmlBody: record.htmlBody }
     : null;
 }
 

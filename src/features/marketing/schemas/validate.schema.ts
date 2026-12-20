@@ -29,6 +29,14 @@ export const validateRequestSchema = z
     customerId: z.string().optional(),
     attributionToken: z.string().optional(),
     currency: z.string().regex(/^[A-Z]{3}$/),
+    shippingCost: z
+      .number()
+      .min(0)
+      .refine(
+        (value) => money(value).decimalPlaces() <= 2,
+        "Must have at most 2 decimal places.",
+      )
+      .optional(),
     items: z.array(cartItemSchema).min(1),
   })
   .strict();

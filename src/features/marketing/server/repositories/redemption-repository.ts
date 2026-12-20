@@ -13,7 +13,10 @@ export function countActiveRedemptions(
     where: {
       codeId,
       reversedAt: null,
-      ...(customerId && { order: { customerId } }),
+      order: {
+        status: { not: "CANCELLED" },
+        ...(customerId && { customerId }),
+      },
     },
   });
 }

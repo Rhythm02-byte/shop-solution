@@ -1,8 +1,8 @@
 import "server-only";
 
-import { db } from "@/server/db";
 import { tokenQuerySchema } from "../../schemas/newsletter.schema";
 import { redirectToNewsletterResult } from "../../utils/newsletter-result";
+import { consentTransaction } from "../consent-transaction";
 
 export type ConfirmResult = "confirmed" | "invalid";
 
@@ -10,11 +10,29 @@ export type ConfirmResult = "confirmed" | "invalid";
 // so a second click finds nobody to confirm. An old confirm link never switches an unsubscribed
 // person back on.
 export async function confirmNewsletter(token: string): Promise<ConfirmResult> {
-  const { count } = await db.newsletterSubscriber.updateMany({
-    where: { token, status: "pending" },
-    data: { status: "subscribed", consentAt: new Date() },
+  return consentTransaction(async (tx) => {
+    const subscriber = await tx.newsletterSubscriber.findUnique({
+      where: { token },
+    });
+    if (!subscriber || subscriber.status !== "pending") return "invalid";
+    const occurredAt = new Date();
+    const { count } = await tx.newsletterSubscriber.updateMany({
+      where: { token, status: "pending" },
+      data: { status: "subscribed", consentAt: occurredAt },
+    });
+    if (count !== 1) return "invalid";
+    await tx.marketingConsentEvent.create({
+      data: {
+        subscriberId: subscriber.id,
+        action: "confirm",
+        source: "confirmation_link",
+        occurredAt,
+        resultingStatus: "subscribed",
+        changed: true,
+      },
+    });
+    return "confirmed";
   });
-  return count === 1 ? "confirmed" : "invalid";
 }
 
 // GET /newsletter/confirm?token= (public: the link in the confirmation email)
