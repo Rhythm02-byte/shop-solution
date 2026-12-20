@@ -36,6 +36,11 @@ const mcp = createMcpHandler(
 );
 
 export async function marketingMcpHandler(request: Request) {
+  const origin = request.headers.get("origin");
+  const url = new URL(request.url);
+  const expectedOrigin = `${url.protocol}//${request.headers.get("host") ?? url.host}`;
+  if (origin !== null && origin !== expectedOrigin)
+    return fail(403, "forbidden", "The request origin is not allowed.");
   const access = await checkMarketingManager(
     request.headers,
     "promotions:write",
