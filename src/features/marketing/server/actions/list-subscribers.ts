@@ -26,6 +26,15 @@ export async function listSubscribers({
           ]
         : undefined,
     },
+    select: {
+      id: true,
+      email: true,
+      customerId: true,
+      unsubscribedAt: true,
+      status: true,
+      consentAt: true,
+      createdAt: true,
+    },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: offset,
     take: limit,

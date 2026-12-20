@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+const resolveShopCustomer = vi.hoisted(() => vi.fn());
+vi.mock("@/features/admin-identity/server", () => ({ resolveShopCustomer }));
 vi.mock("../server/actions/check-public-rate-limit", () => ({
   checkPublicRateLimit: vi.fn(async () => null),
 }));
@@ -32,6 +34,10 @@ const post = (body: unknown) =>
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(checkPublicRateLimit).mockResolvedValue(null);
+  resolveShopCustomer.mockResolvedValue({
+    kind: "authenticated",
+    customerId: "customer-1",
+  });
   db.$transaction.mockImplementation((fn) => fn(db));
   db.marketingReceivedEvent.createMany.mockResolvedValue({ count: 1 });
   db.order.findUnique.mockResolvedValue({ placedAt: now });
@@ -131,7 +137,30 @@ it("processes a source and event id once, including retries with altered payload
     data: { source: "/storefront", eventId: "evt-1", type: "order.placed" },
     skipDuplicates: true,
   });
-  expect(db.order.findUnique).toHaveBeenCalledTimes(1);
+  expect(db.order.findUnique).toHaveBeenCalledTimes(3);
+});
+
+it("ignores anonymous and unrelated orders before recording receipts", async () => {
+  const event = {
+    specversion: "1.0",
+    type: "order.placed",
+    source: "/storefront",
+    id: "evt-1",
+    data: { orderId: "o1", attributionToken: "mkt_1" },
+  };
+  resolveShopCustomer.mockResolvedValueOnce({ kind: "anonymous" });
+  expect((await receiveOrderEventHandler(post(event))).status).toBe(202);
+  expect(db.$transaction).not.toHaveBeenCalled();
+  db.order.findUnique.mockResolvedValueOnce(null);
+  expect((await receiveOrderEventHandler(post(event))).status).toBe(202);
+  expect(db.order.findUnique).toHaveBeenCalledWith({
+    where: { id: "o1", customerId: "customer-1" },
+    select: { id: true },
+  });
+  expect(db.marketingReceivedEvent.createMany).not.toHaveBeenCalled();
+  expect(db.marketingAttribution.upsert).not.toHaveBeenCalled();
+  resolveShopCustomer.mockResolvedValueOnce({ kind: "unavailable" });
+  expect((await receiveOrderEventHandler(post(event))).status).toBe(503);
 });
 
 it("keeps a safe destination and strips an injected token when the campaign is unknown", async () => {

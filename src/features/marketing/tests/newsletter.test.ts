@@ -11,6 +11,7 @@ import {
   unsubscribeNewsletterHandler,
 } from "../server";
 import { checkMarketingManager } from "../server/session";
+import { checkPublicRateLimit } from "../server/actions/check-public-rate-limit";
 import {
   buildConfirmationEmail,
   buildConfirmLink,
@@ -24,8 +25,12 @@ vi.mock("@/features/admin-identity/server", () => ({
   resolveShopCustomer: vi.fn(),
 }));
 vi.mock("../server/session", () => ({ checkMarketingManager: vi.fn() }));
+vi.mock("../server/actions/check-public-rate-limit", () => ({
+  checkPublicRateLimit: vi.fn(),
+}));
 vi.mock("@/server/db", () => ({
   db: {
+    user: { findUnique: vi.fn() },
     newsletterSubscriber: {
       findUnique: vi.fn(),
       create: vi.fn(),
@@ -74,6 +79,7 @@ const redirectOutcome = (response: Response) =>
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(resolveShopCustomer).mockResolvedValue({ kind: "anonymous" });
+  vi.mocked(checkPublicRateLimit).mockResolvedValue(null);
   vi.mocked(db.newsletterSubscriber.findUnique).mockResolvedValue(null);
   vi.mocked(db.$transaction).mockImplementation((work) => work(db));
 });
@@ -110,6 +116,10 @@ describe("POST /newsletter/subscribe", () => {
     vi.mocked(resolveShopCustomer).mockResolvedValue({
       kind: "authenticated",
       customerId: "cust-42",
+      actor: { userId: "user-42", emailVerified: true },
+    });
+    vi.mocked(db.user.findUnique).mockResolvedValue({
+      email: "Anna@example.com",
     } as never);
     await subscribeNewsletterHandler(post({ email: "anna@example.com" }));
     expect(
@@ -120,6 +130,38 @@ describe("POST /newsletter/subscribe", () => {
       post({ email: "anna@example.com", customerId: "someone-else" }),
     );
     expect(status).toBe(400);
+  });
+
+  it("does not link a different email to the signed-in customer", async () => {
+    vi.mocked(resolveShopCustomer).mockResolvedValue({
+      kind: "authenticated",
+      customerId: "cust-42",
+      actor: { userId: "user-42", emailVerified: true },
+    });
+    vi.mocked(db.user.findUnique).mockResolvedValue({
+      email: "other@example.com",
+    } as never);
+    expect(
+      (await subscribeNewsletterHandler(post({ email: "anna@example.com" })))
+        .status,
+    ).toBe(202);
+    expect(
+      vi.mocked(db.newsletterSubscriber.create).mock.calls[0][0].data,
+    ).toMatchObject({
+      email: "anna@example.com",
+      customerId: null,
+    });
+  });
+
+  it("rejects rate-limited sign-ups before recording consent", async () => {
+    vi.mocked(checkPublicRateLimit).mockResolvedValue(
+      new Response(null, { status: 429 }),
+    );
+    expect(
+      (await subscribeNewsletterHandler(post({ email: "anna@example.com" })))
+        .status,
+    ).toBe(429);
+    expect(db.$transaction).not.toHaveBeenCalled();
   });
 
   it("still subscribes as a guest when the login cannot be checked", async () => {

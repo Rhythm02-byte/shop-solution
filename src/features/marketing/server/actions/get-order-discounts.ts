@@ -4,8 +4,9 @@ import { z } from "zod";
 import { db } from "@/server/db";
 import { fail, invalidInput, ok } from "../../utils/http";
 import { fromMinor, toJson } from "../../utils/money";
+import { asManager } from "./api-handlers";
 
-const orderIdSchema = z.string().trim().min(1);
+const orderIdSchema = z.string().trim().min(1).max(64);
 
 /** Read the recorded code discount. Checkout owns the order and its allocations. */
 export async function getOrderDiscounts(orderId: string) {
@@ -71,13 +72,19 @@ export async function getOrderDiscounts(orderId: string) {
 }
 
 export async function getOrderDiscountsHandler(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ orderId: string }> },
 ) {
-  const input = orderIdSchema.safeParse((await context.params).orderId);
-  if (!input.success) return invalidInput(input.error);
-  const result = await getOrderDiscounts(input.data);
-  return result
-    ? ok(result)
-    : fail(404, "order_discount_not_found", "No code discount for this order.");
+  return asManager(request, "promotions:read", async () => {
+    const input = orderIdSchema.safeParse((await context.params).orderId);
+    if (!input.success) return invalidInput(input.error);
+    const result = await getOrderDiscounts(input.data);
+    return result
+      ? ok(result)
+      : fail(
+          404,
+          "order_discount_not_found",
+          "No code discount for this order.",
+        );
+  });
 }

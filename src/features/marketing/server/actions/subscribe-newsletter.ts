@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { resolveShopCustomer } from "@/features/admin-identity/server";
+import { db } from "@/server/db";
 import { subscribeSchema } from "../../schemas/newsletter.schema";
 import { invalidInput, ok, readJsonBody } from "../../utils/http";
 import {
@@ -10,14 +11,19 @@ import {
 } from "../../utils/newsletter-email";
 import { appBaseUrl } from "../app-base-url";
 import { consentTransaction } from "../consent-transaction";
+import { checkPublicRateLimit } from "./check-public-rate-limit";
 
 export type SubscribeResult = { status: "pending" | "subscribed" };
 
-// A signed-in customer is linked to the subscription. Guests, and a login that cannot be
-// checked right now, still subscribe: the email address is all the newsletter needs.
-async function signedInCustomerId(headers: Headers) {
+// Link only the account's own address. Other addresses can subscribe through double opt-in.
+async function signedInCustomerId(headers: Headers, email: string) {
   const result = await resolveShopCustomer(headers);
-  return result.kind === "authenticated" ? result.customerId : null;
+  if (result.kind !== "authenticated" || !result.customerId) return null;
+  const user = await db.user.findUnique({
+    where: { id: result.actor.userId },
+    select: { email: true },
+  });
+  return user?.email.trim().toLowerCase() === email ? result.customerId : null;
 }
 
 /**
@@ -29,7 +35,7 @@ export async function subscribeToNewsletter(
   headers: Headers,
 ): Promise<SubscribeResult> {
   const { email, source = "subscribe_api" } = subscribeSchema.parse(input);
-  const customerId = await signedInCustomerId(headers);
+  const customerId = await signedInCustomerId(headers, email);
   return consentTransaction(async (tx) => {
     const existing = await tx.newsletterSubscriber.findUnique({
       where: { email },
@@ -91,6 +97,8 @@ export async function subscribeToNewsletter(
 
 // POST /newsletter/subscribe (public: guests and signed-in customers)
 export async function subscribeNewsletterHandler(request: Request) {
+  const limited = await checkPublicRateLimit(request, "subscribe");
+  if (limited) return limited;
   try {
     const result = await subscribeToNewsletter(
       await readJsonBody(request),

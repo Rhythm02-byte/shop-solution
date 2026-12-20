@@ -510,12 +510,12 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
               [
                 "POST",
                 `${api}/events`,
-                "order.placed or order.cancelled (202). Deduplicated by source and event ID.",
+                "order.placed or order.cancelled (202). Requires the owning customer session to record a persisted order event. Deduplicated by source and event ID.",
               ],
               [
                 "GET",
                 `${api}/orders/{orderId}/discounts`,
-                "Persisted code discount and line allocations for Accounting and Marketplace.",
+                "Persisted code discount and line allocations. Requires Marketing read access.",
               ],
             ]}
           />

@@ -143,12 +143,14 @@ paths:
         Read the stored order discount and allocations from the shared shop schema.
         Amounts are retained after cancellation, with status reversed. Each line is funded by
         the platform. For historical discounts with no stored allocations, items is empty.
-      security: []
+        The HTTP endpoint requires the Marketing read permission. Trusted server callers can
+        use the exported Marketing query with their own order-access checks.
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
       parameters:
         - name: orderId
           in: path
           required: true
-          schema: { type: string, minLength: 1 }
+          schema: { type: string, minLength: 1, maxLength: 64 }
       responses:
         "200":
           description: Applied code discount
@@ -159,6 +161,10 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: "#/components/schemas/OrderDiscounts" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
         "404":
           {
             $ref: "#/components/responses/Error",
@@ -797,8 +803,13 @@ paths:
   /events:
     post:
       operationId: receiveOrderEvent
-      summary: order.placed and order.cancelled from checkout (public, CloudEvents 1.0)
-      description: Events are processed once per source and id. Amounts and cancellation status come from the persisted order.
+      summary: order.placed and order.cancelled from checkout (CloudEvents 1.0)
+      description: |
+        Events for persisted orders are accepted only from the authenticated owning customer.
+        Anonymous or unrelated checkout events are acknowledged without recording them.
+        Authorized events are processed once per source and id. Amounts and cancellation status
+        come from the persisted order. Service-to-service delivery requires a separate integration agreement.
+      security: [{ ShopSession: [] }, {}]
       requestBody:
         required: true
         content:
@@ -946,8 +957,8 @@ paths:
       summary: Newsletter sign-up with double opt-in (public)
       description: |
         Called by Storefront (footer form) for guests and signed-in customers. Send the email and optional source:
-        a signed-in customer is found from the session and linked; the body never carries a
-        customer id. Server code in this app can call `subscribeToNewsletter(body, headers)` from
+        a signed-in customer is found from the session and linked when the subscription email
+        matches the account email; the body never carries a customer id. Server code in this app can call `subscribeToNewsletter(body, headers)` from
         `@/features/marketing/server` instead of the HTTP route.
 
         - New address: a `pending` subscriber and one confirmation email in Marketing's outbox
@@ -978,6 +989,8 @@ paths:
                       status: { type: string, enum: [pending, subscribed] }
               example: { data: { status: pending } }
         "400": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Error" }
 
   /newsletter/confirm:
     get:

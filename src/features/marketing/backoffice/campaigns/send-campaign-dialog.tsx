@@ -67,7 +67,6 @@ export function SendCampaignDialog({
           "gap-[var(--space-3)] rounded-[var(--radius)] bg-[var(--color-background)] p-[var(--space-4)] ring-[var(--color-border)] sm:max-w-md",
         )}
         initialFocus={cancelRef}
-        showCloseButton={false}
       >
         <DialogTitle className="text-[length:var(--font-size-heading)] font-semibold leading-tight">
           {texts.confirmTitle(name)}

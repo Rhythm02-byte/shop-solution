@@ -52,7 +52,6 @@ export function DeactivateCodeDialog({
         )}
         finalFocus={() => finalFocus() ?? true}
         initialFocus={cancelRef}
-        showCloseButton={false}
       >
         <DialogTitle className="text-[length:var(--font-size-heading)] font-semibold leading-tight">
           Deactivate {code}?

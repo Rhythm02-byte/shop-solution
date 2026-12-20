@@ -10,6 +10,7 @@ const limits = {
   assignment: 120,
   conversion: 30,
   event: 60,
+  subscribe: 30,
 } as const;
 
 type Operation = keyof typeof limits;
@@ -62,7 +63,11 @@ export async function checkPublicRateLimit(
     );
     return response;
   } catch (error) {
-    console.error("[marketing] Rate limit unavailable", error);
+    console.error(
+      "[marketing] Rate limit unavailable",
+      operation,
+      error instanceof Error ? error.name : "UnknownError",
+    );
     return fail(503, "rate_limit_unavailable", "Please try again shortly.");
   }
 }

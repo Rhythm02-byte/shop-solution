@@ -311,6 +311,7 @@ test.describe("Marketing back office", () => {
   test("full Marketing journey: email, click, saved order, redemption, report and cancellation", async ({
     page,
     request,
+    baseURL,
   }) => {
     test.setTimeout(90_000);
     const databaseUrl = process.env.MARKETING_TEST_DATABASE_URL;
@@ -325,7 +326,7 @@ test.describe("Marketing back office", () => {
     });
     const suffix = unique();
     const email = "journey-" + suffix + "@example.com";
-    const userId = "marketing-user-" + suffix;
+    let userId: string | undefined;
     const customerId = "marketing-customer-" + suffix;
     const cartId = "marketing-cart-" + suffix;
     const orderId = "marketing-order-" + suffix;
@@ -436,14 +437,20 @@ test.describe("Marketing back office", () => {
       });
 
       // The Storefront team owns checkout persistence. Seed an equivalent saved order only in the isolated test database.
+      const signup = await request.post("/api/auth/sign-up/email", {
+        headers: { origin: baseURL ?? "" },
+        data: {
+          name: "Marketing journey",
+          email: "marketing-user-" + suffix + "@example.com",
+          password,
+        },
+      });
+      expect(signup.ok()).toBe(true);
+      userId = (await signup.json()).user.id;
+      expect(userId).toBeTruthy();
       await db.$transaction(async (tx) => {
-        await tx.user.create({
-          data: {
-            id: userId,
-            name: "Marketing journey",
-            email: userId + "@example.com",
-            customer: { create: { id: customerId } },
-          },
+        await tx.customer.create({
+          data: { id: customerId, userId: userId! },
         });
         await tx.cart.create({
           data: { id: cartId, customerId, currency: "EUR" },
@@ -534,7 +541,10 @@ test.describe("Marketing back office", () => {
         valid: false,
         reasonCode: "usage_limit_reached",
       });
-      const breakdown = await request.get(
+      expect(
+        (await request.get(api + "/orders/" + orderId + "/discounts")).status(),
+      ).toBe(403);
+      const breakdown = await page.request.get(
         api + "/orders/" + orderId + "/discounts",
       );
       expect((await breakdown.json()).data).toMatchObject({
@@ -591,7 +601,7 @@ test.describe("Marketing back office", () => {
       await db.cart.deleteMany({ where: { id: cartId } });
       await db.shippingMethod.deleteMany({ where: { id: shippingId } });
       await db.customer.deleteMany({ where: { id: customerId } });
-      await db.user.deleteMany({ where: { id: userId } });
+      if (userId) await db.user.deleteMany({ where: { id: userId } });
       await db.$disconnect();
     }
   });

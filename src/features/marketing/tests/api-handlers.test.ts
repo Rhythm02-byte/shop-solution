@@ -94,6 +94,26 @@ beforeEach(() => {
 });
 
 describe("back-office promotions", () => {
+  it("rejects a cross-origin mutation before authentication or database writes", async () => {
+    const response = await createPromotionHandler(
+      req("POST", "/promotions", body, { origin: "https://untrusted.example" }),
+    );
+    expect(response.status).toBe(403);
+    expect(checkMarketingManager).not.toHaveBeenCalled();
+    expect(db.promotion.create).not.toHaveBeenCalled();
+  });
+
+  it("accepts the same public host even when Next normalizes the request URL", async () => {
+    vi.mocked(db.promotion.create).mockResolvedValue(record);
+    const response = await createPromotionHandler(
+      req("POST", "/promotions", body, {
+        origin: "http://127.0.0.1:3137",
+        host: "127.0.0.1:3137",
+      }),
+    );
+    expect(response.status).toBe(201);
+  });
+
   it("creates a promotion (201) for a marketing manager", async () => {
     vi.mocked(db.promotion.create).mockResolvedValue(record);
     const { status, body: res } = await json(

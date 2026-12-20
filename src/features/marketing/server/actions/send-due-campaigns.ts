@@ -20,7 +20,11 @@ export async function sendDueCampaigns(now = new Date()) {
       if (result) sent.push(result);
     } catch (error) {
       // The failed transaction rolls back; a later run can retry it.
-      console.error("[marketing] Scheduled campaign failed", campaignId, error);
+      console.error(
+        "[marketing] Scheduled campaign failed",
+        campaignId,
+        error instanceof Error ? error.name : "UnknownError",
+      );
     }
   }
   return sent;

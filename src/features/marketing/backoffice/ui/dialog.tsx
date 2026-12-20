@@ -28,16 +28,13 @@ export function DialogContent({
   className,
   initialFocus,
   finalFocus,
-  showCloseButton: _unused,
   children,
   ...props
 }: ComponentProps<"dialog"> & {
   initialFocus?: RefObject<HTMLElement | null>;
   finalFocus?: () => HTMLElement | true;
-  showCloseButton?: boolean;
 }) {
   const { open, onOpenChange } = useContext(DialogState);
-  void _unused;
   const ref = useRef<HTMLDialogElement>(null);
   // Kept in a ref: the caller passes a new function on every render.
   const after = useRef(finalFocus);

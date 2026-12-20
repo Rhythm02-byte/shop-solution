@@ -9,7 +9,9 @@ Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/mark
 - Restored the public embeddable newsletter signup/demo and Marketing checkout demo.
 - Scheduled campaigns have a standalone worker and an authenticated scheduler trigger.
 - Campaign tracking accepts safe shop destinations. CloudEvents are deduplicated by source and ID.
-- Public tracking, experiment assignment/conversion and order events have database-backed rate limiting, with 429 and Retry-After.
+- Public tracking, experiment assignment/conversion, newsletter signup and order events have database-backed rate limiting, with 429 and Retry-After.
+- Recorded order discounts require Marketing read access over HTTP. Browser order events validate the authenticated customer's order ownership before recording any event.
+- Newsletter signup links only matching account emails. Invalid subscriber filters return 400, and staff mutations reject cross-origin browser requests.
 - Additive migrations introduce Marketing request counters and event receipts.
 
 ## 0.13.0 (20 Dec 2026): remaining Marketing MVP ports

@@ -1,14 +1,14 @@
 "use client";
 
-import * as React from "react";
+import type { ComponentProps } from "react";
+import { Label as SharedLabel } from "@/shared/components/ui/label";
 import { cn } from "@/shared/utils/cn";
 
-function Label({ className, ...props }: React.ComponentProps<"label">) {
+function Label({ className, ...props }: ComponentProps<typeof SharedLabel>) {
   return (
-    <label
-      data-slot="label"
+    <SharedLabel
       className={cn(
-        "flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+        "flex items-center gap-2 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50",
         className,
       )}
       {...props}

@@ -49,6 +49,13 @@ describe("subscriber list", () => {
     expect(await response.text()).toContain('"ana@shop.test","subscribed"');
   });
 
+  it("rejects invalid status filters on both the list and the export", async () => {
+    const request = new Request(`${url}?status=invalid`);
+    expect((await listSubscribersHandler(request)).status).toBe(400);
+    expect((await exportSubscribersHandler(request)).status).toBe(400);
+    expect(db.newsletterSubscriber.findMany).not.toHaveBeenCalled();
+  });
+
   it("does not let an email become a spreadsheet formula", () => {
     const csv = subscribersToCsv([
       {

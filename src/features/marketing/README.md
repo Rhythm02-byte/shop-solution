@@ -44,22 +44,24 @@ Developer docs: `/docs/marketing` on the running site (source in `docs/` and `co
 `/api/v1/marketing`. Success is `{ "data": ... }`, errors are `{ "error": { "code", "message", "fieldErrors"? } }`.
 Money is a decimal with 2 places plus `currency` (`59.90`, `"EUR"`) on the wire.
 
-| Operation                                                                                                                                                                       | Who calls it                         | Auth                       | Main errors                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------- | --------------------------------------------------------------------------------------------------- |
-| `POST /promotions`, `GET /promotions`, `GET/PATCH /promotions/{id}`, `POST /promotions/{id}/deactivate`                                                                         | Marketing back office                | marketing manager          | 400 `invalid_input` / `invalid_id`, 401, 403, 404 `promotion_not_found`, 503 `identity_unavailable` |
-| `POST /discounts/codes`, `GET /discounts/codes`, `GET/PATCH /discounts/codes/{id}`, `POST /discounts/codes/{id}/deactivate`                                                     | Marketing back office                | marketing manager          | 400, 401, 403, 404 `code_not_found`, 409 `code_already_exists`, 503                                 |
-| `POST /experiments`, `GET /experiments`                                                                                                                                         | Marketing back office                | marketing manager          | 400, 401, 403, 503                                                                                  |
-| `GET /experiments/{id}/assignment`, `POST /experiments/{id}/conversions`                                                                                                        | shop pages                           | public                     | 400, 404                                                                                            |
-| `GET /newsletter/subscribers`, `GET /newsletter/subscribers/export`                                                                                                             | Marketing back office                | marketing manager          | 401, 403, 503                                                                                       |
-| `POST/GET /campaigns`, `GET/PATCH /campaigns/{id}`, `POST /campaigns/{id}/send`, `POST/DELETE /campaigns/{id}/schedule`, `POST /campaigns/send-due`, `POST /campaigns/ai-draft` | Marketing back office                | marketing manager          | 400, 401, 403, 404, 409, 503                                                                        |
-| `POST /events`, `GET /m/c/{campaignId}`                                                                                                                                         | Storefront checkout, links in emails | public                     | 400                                                                                                 |
-| `GET /campaigns/reports`                                                                                                                                                        | Marketing back office                | marketing manager          | 401, 403, 503                                                                                       |
-| `GET /promotions/active`                                                                                                                                                        | Storefront                           | public                     | none                                                                                                |
-| `POST /discounts/validate`                                                                                                                                                      | Storefront checkout                  | public                     | 400                                                                                                 |
-| `POST /newsletter/subscribe`                                                                                                                                                    | Storefront footer                    | public (session optional)  | 400                                                                                                 |
-| `GET /newsletter/confirm`, `GET /newsletter/unsubscribe`                                                                                                                        | links in emails                      | public (token)             | none: 303 to `/newsletter/result`                                                                   |
-| `GET /newsletter/outbox`                                                                                                                                                        | Marketing back office                | marketing manager          | 400, 401, 403, 503                                                                                  |
-| `POST /reset`                                                                                                                                                                   | local tests                          | local only; optional token | 401, 404                                                                                            |
+| Operation                                                                                                                                                                       | Who calls it          | Auth                                         | Main errors                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `POST /promotions`, `GET /promotions`, `GET/PATCH /promotions/{id}`, `POST /promotions/{id}/deactivate`                                                                         | Marketing back office | marketing manager                            | 400 `invalid_input` / `invalid_id`, 401, 403, 404 `promotion_not_found`, 503 `identity_unavailable` |
+| `POST /discounts/codes`, `GET /discounts/codes`, `GET/PATCH /discounts/codes/{id}`, `POST /discounts/codes/{id}/deactivate`                                                     | Marketing back office | marketing manager                            | 400, 401, 403, 404 `code_not_found`, 409 `code_already_exists`, 503                                 |
+| `POST /experiments`, `GET /experiments`                                                                                                                                         | Marketing back office | marketing manager                            | 400, 401, 403, 503                                                                                  |
+| `GET /experiments/{id}/assignment`, `POST /experiments/{id}/conversions`                                                                                                        | shop pages            | public                                       | 400, 404                                                                                            |
+| `GET /newsletter/subscribers`, `GET /newsletter/subscribers/export`                                                                                                             | Marketing back office | marketing manager                            | 401, 403, 503                                                                                       |
+| `POST/GET /campaigns`, `GET/PATCH /campaigns/{id}`, `POST /campaigns/{id}/send`, `POST/DELETE /campaigns/{id}/schedule`, `POST /campaigns/send-due`, `POST /campaigns/ai-draft` | Marketing back office | marketing manager                            | 400, 401, 403, 404, 409, 503                                                                        |
+| `POST /events`                                                                                                                                                                  | Storefront checkout   | shared customer session for persisted orders | 400, 429, 503                                                                                       |
+| `GET /m/c/{campaignId}`                                                                                                                                                         | links in emails       | public                                       | 429, 503                                                                                            |
+| `GET /orders/{orderId}/discounts`                                                                                                                                               | Marketing back office | marketing manager                            | 400, 401, 403, 404, 503                                                                             |
+| `GET /campaigns/reports`                                                                                                                                                        | Marketing back office | marketing manager                            | 401, 403, 503                                                                                       |
+| `GET /promotions/active`                                                                                                                                                        | Storefront            | public                                       | none                                                                                                |
+| `POST /discounts/validate`                                                                                                                                                      | Storefront checkout   | public                                       | 400                                                                                                 |
+| `POST /newsletter/subscribe`                                                                                                                                                    | Storefront footer     | public (session optional)                    | 400, 429, 503                                                                                       |
+| `GET /newsletter/confirm`, `GET /newsletter/unsubscribe`                                                                                                                        | links in emails       | public (token)                               | none: 303 to `/newsletter/result`                                                                   |
+| `GET /newsletter/outbox`                                                                                                                                                        | Marketing back office | marketing manager                            | 400, 401, 403, 503                                                                                  |
+| `POST /reset`                                                                                                                                                                   | local tests           | local only; optional token                   | 401, 404                                                                                            |
 
 Server code in other features imports from `@/features/marketing/server`: `validateDiscount(cart)`,
 `listPublicActivePromotions(now)` and `subscribeToNewsletter(body, headers)` (same rules as the HTTP route; throws a
@@ -70,24 +72,28 @@ that read (`list_active_promotions`, `list_promotions`, `check_cart_discount`), 
 
 Optional `shippingCost` in validation allows a free-shipping code to compete with item discounts. The response's
 `shippingDiscount` stays separate from `discountTotal`. `GET /orders/{orderId}/discounts` returns the persisted
-code and per-line allocations for Accounting and Marketplace. `GET /newsletter/status?email=` requires
+code and per-line allocations to authorized Marketing staff. Trusted server callers can use
+`getOrderDiscounts(orderId)` after their own order-access checks. `GET /newsletter/status?email=` requires
 `promotions:read` and returns the current consent status without tokens or history.
 
 ### Public tracking and event delivery
 
 Campaign links accept an optional same-origin destination in the query parameter to. They default to the shop home page.
 A new click receives a fresh token for seven days; a campaign code has priority when the saved order is attributed.
-Events are processed once per CloudEvents source and id. Repeat order deliveries are also idempotent by order ID.
+Authorized events are processed once per CloudEvents source and id. Repeat order deliveries are also idempotent by order ID.
+The browser must have the owning customer's session for a persisted order; other requests are acknowledged
+without recording events. Service-to-service delivery is subject to the Storefront integration agreement.
 Cancellation status comes from the stored order.
 
-The four public endpoints that write tracking or event data use shared, atomic PostgreSQL counters per minute.
+Public tracking, event and newsletter subscription endpoints use shared, atomic PostgreSQL counters per minute.
 
-| Operation             | Requests per minute |
-| --------------------- | ------------------: |
-| Campaign click        |                  30 |
-| Experiment assignment |                 120 |
-| Experiment conversion |                  30 |
-| Order event           |                  60 |
+| Operation               | Requests per minute |
+| ----------------------- | ------------------: |
+| Campaign click          |                  30 |
+| Experiment assignment   |                 120 |
+| Experiment conversion   |                  30 |
+| Order event             |                  60 |
+| Newsletter subscription |                  30 |
 
 The client bucket uses the Vercel-provided client IP, hashed for storage. Other deployments share a bucket per operation
 because forwarding headers are untrusted there. A blocked request gets HTTP 429 with Retry-After (seconds).

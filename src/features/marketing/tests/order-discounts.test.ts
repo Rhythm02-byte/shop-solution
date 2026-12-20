@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+const session = vi.hoisted(() => vi.fn());
+vi.mock("../server/session", () => ({ checkMarketingManager: session }));
 const db = vi.hoisted(() => ({
   orderDiscount: { findFirst: vi.fn(), count: vi.fn() },
 }));
@@ -36,10 +38,20 @@ const get = () =>
 
 beforeEach(() => {
   vi.resetAllMocks();
+  session.mockResolvedValue({ ok: true });
   db.orderDiscount.findFirst.mockResolvedValue(row);
 });
 
 describe("order discount breakdown (MAR-25)", () => {
+  it.each([401, 403, 503])(
+    "rejects unauthorized access (%i) before reading order data",
+    async (status) => {
+      session.mockResolvedValue({ ok: false, status });
+      expect((await get()).status).toBe(status);
+      expect(db.orderDiscount.findFirst).not.toHaveBeenCalled();
+    },
+  );
+
   it("returns saved line allocations in decimals, including undiscounted lines", async () => {
     const response = await get();
     expect(response.status).toBe(200);

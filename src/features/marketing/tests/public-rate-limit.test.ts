@@ -32,6 +32,7 @@ describe("Marketing public rate limits", () => {
     ["conversion", 30],
     ["assignment", 120],
     ["event", 60],
+    ["subscribe", 30],
   ] as const)(
     "limits %s after %i requests, and resets at the next minute",
     async (operation, limit) => {
