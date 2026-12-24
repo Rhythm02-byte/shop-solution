@@ -16,8 +16,18 @@ import { listCampaignReports } from "../server/actions/list-campaign-reports";
 describe("campaign reports", () => {
   it("counts emails, clicks, people and credited orders, without cancelled ones", async () => {
     db.marketingCampaign.findMany.mockResolvedValue([
-      { campaignId: "c1", status: "sent", campaign: { name: "Winter" } },
-      { campaignId: "c2", status: "sent", campaign: { name: "Spring" } },
+      {
+        campaignId: "c1",
+        status: "sent",
+        costMinor: null,
+        campaign: { name: "Winter" },
+      },
+      {
+        campaignId: "c2",
+        status: "sent",
+        costMinor: null,
+        campaign: { name: "Spring" },
+      },
     ]);
     db.marketingOutboxEmail.groupBy.mockResolvedValue([
       { campaignId: "c1", _count: { _all: 3 } },
@@ -32,7 +42,13 @@ describe("campaign reports", () => {
       { campaignId: "c2", orderId: "cancelled" },
     ]);
     db.order.findMany.mockResolvedValue([
-      { id: "o1", grandTotalMinor: 5990, discountTotalMinor: 500 },
+      {
+        id: "o1",
+        grandTotalMinor: 5990,
+        discountTotalMinor: 500,
+        invoice: null,
+        payments: [],
+      },
     ]);
     const reports = await listCampaignReports();
     expect(reports[0]).toMatchObject({

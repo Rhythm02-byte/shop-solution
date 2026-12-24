@@ -734,6 +734,8 @@ model MarketingCampaign {
   status      MarketingCampaignStatus @default(draft)
   scheduledAt DateTime?
   sentAt      DateTime?
+  // What the campaign cost, entered by a manager for the ROI report. EUR cents; null = not entered.
+  costMinor   Int?
   createdAt   DateTime                @default(now())
 
   @@index([status, scheduledAt])

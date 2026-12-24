@@ -1,14 +1,17 @@
 import "server-only";
 
 import { db } from "@/server/db";
+import { campaignRoi } from "../../utils/campaign-roi";
 import { countedOrders } from "../../utils/counted-orders";
 import { ok } from "../../utils/http";
 import { fromMinor, toJson } from "../../utils/money";
 import { asManager } from "./api-handlers";
 
 /**
- * Per campaign, newest first: emails, clicks, and the credited orders. Order amounts are read
- * now, so a cancelled order drops out without an event. EUR only, like the shop.
+ * Per campaign, newest first: emails, clicks, the credited orders and the ROI. Order amounts are
+ * read now, so a cancelled order drops out without an event. EUR only, like the shop.
+ * Accounting's invoice total is used once an order has its invoice, the order total until then.
+ * Refunds are Accounting's records too. Marketing only reads both.
  */
 export async function listCampaignReports(id?: string) {
   const campaigns = await db.marketingCampaign.findMany({
@@ -39,7 +42,13 @@ export async function listCampaignReports(id?: string) {
       id: { in: attributions.map((a) => a.orderId) },
       ...countedOrders,
     },
-    select: { id: true, grandTotalMinor: true, discountTotalMinor: true },
+    select: {
+      id: true,
+      grandTotalMinor: true,
+      discountTotalMinor: true,
+      invoice: { select: { grossMinor: true } },
+      payments: { select: { refunds: { select: { amountMinor: true } } } },
+    },
   });
   const emailCounts = new Map(
     emails.map((email) => [email.campaignId, email._count]),
@@ -48,10 +57,14 @@ export async function listCampaignReports(id?: string) {
     string,
     { clicks: number; uniqueClicks: number }
   >();
-  const orderTotals = new Map<
-    string,
-    { orders: number; revenue: number; discount: number }
-  >();
+  const noOrders = {
+    orders: 0,
+    invoiced: 0,
+    revenue: 0,
+    discount: 0,
+    refunds: 0,
+  };
+  const orderTotals = new Map<string, typeof noOrders>();
   for (const click of clicks) {
     const count = clickCounts.get(click.campaignId) ?? {
       clicks: 0,
@@ -65,20 +78,26 @@ export async function listCampaignReports(id?: string) {
   for (const attribution of attributions) {
     const order = ordersById.get(attribution.orderId);
     if (!order) continue;
-    const totals = orderTotals.get(attribution.campaignId) ?? {
-      orders: 0,
-      revenue: 0,
-      discount: 0,
-    };
+    const totals = orderTotals.get(attribution.campaignId) ?? { ...noOrders };
     totals.orders++;
-    totals.revenue += order.grandTotalMinor;
+    if (order.invoice) totals.invoiced++;
+    totals.revenue += order.invoice?.grossMinor ?? order.grandTotalMinor;
     totals.discount += order.discountTotalMinor;
+    for (const payment of order.payments)
+      for (const refund of payment.refunds)
+        totals.refunds += refund.amountMinor;
     orderTotals.set(attribution.campaignId, totals);
   }
   return campaigns.map((c) => {
     const email = emailCounts.get(c.campaignId);
     const click = clickCounts.get(c.campaignId);
-    const totals = orderTotals.get(c.campaignId);
+    const totals = orderTotals.get(c.campaignId) ?? noOrders;
+    const roi = campaignRoi({
+      grossMinor: totals.revenue + totals.discount,
+      discountMinor: totals.discount,
+      refundsMinor: totals.refunds,
+      costMinor: c.costMinor,
+    });
     return {
       campaignId: c.campaignId,
       name: c.campaign.name,
@@ -88,9 +107,14 @@ export async function listCampaignReports(id?: string) {
       opens: email?.openedAt ?? 0,
       clicks: click?.clicks ?? 0,
       uniqueClicks: click?.uniqueClicks ?? 0,
-      orders: totals?.orders ?? 0,
-      revenue: toJson(fromMinor(totals?.revenue ?? 0)),
-      discountGiven: toJson(fromMinor(totals?.discount ?? 0)),
+      orders: totals.orders,
+      revenue: toJson(fromMinor(totals.revenue)),
+      discountGiven: toJson(fromMinor(totals.discount)),
+      refunds: toJson(fromMinor(totals.refunds)),
+      netRevenue: toJson(fromMinor(roi.netRevenueMinor)),
+      cost: c.costMinor === null ? null : toJson(fromMinor(c.costMinor)),
+      roiPercent: roi.roiPercent,
+      invoicedOrders: totals.invoiced,
       currency: "EUR",
     };
   });

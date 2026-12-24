@@ -47,6 +47,7 @@ export {
 export { createCampaignHandler } from "./actions/create-campaign";
 export { listCampaignsHandler } from "./actions/list-campaigns";
 export { getCampaignHandler } from "./actions/get-campaign";
+export { setCampaignCostHandler } from "./actions/set-campaign-cost";
 export { updateCampaignHandler } from "./actions/update-campaign";
 export { sendCampaignHandler } from "./actions/send-campaign";
 export {

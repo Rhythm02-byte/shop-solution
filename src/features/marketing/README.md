@@ -55,7 +55,7 @@ Money is a decimal with 2 places plus `currency` (`59.90`, `"EUR"`) on the wire.
 | `POST /events`                                                                                                                                                                  | Storefront checkout                 | shared customer session for persisted orders | 400, 429, 503                                                                                       |
 | `GET /m/c/{campaignId}`                                                                                                                                                         | links in emails                     | public                                       | 429, 503                                                                                            |
 | `GET /orders/{orderId}/discounts`                                                                                                                                               | Marketing back office               | marketing manager                            | 400, 401, 403, 404, 503                                                                             |
-| `GET /campaigns/reports`                                                                                                                                                        | Marketing back office               | marketing manager                            | 401, 403, 503                                                                                       |
+| `GET /campaigns/reports`, `GET /campaigns/{id}/report`, `PUT /campaigns/{id}/cost`                                                                                              | Marketing back office               | marketing manager                            | 400, 401, 403, 404, 503                                                                             |
 | `GET /kpis`                                                                                                                                                                     | Admin dashboard, Marketing overview | `promotions:read`                            | 401, 403, 503                                                                                       |
 | `GET /promotions/active`                                                                                                                                                        | Storefront                          | public                                       | none                                                                                                |
 | `POST /discounts/validate`                                                                                                                                                      | Storefront checkout                 | public                                       | 400                                                                                                 |
@@ -125,7 +125,20 @@ The breakdown endpoint is documented above for Marketplace and Accounting. Marke
 A page inside this app does not need HTTP: check the permission, then call `getKpis()` from
 `@/features/marketing/server`. Field meanings: `/docs/marketing/kpis`.
 
-Accounting refund and ROI reporting remain assigned follow-up tickets.
+### Return on investment (ROI)
+
+Per campaign: order value before the discount, minus discounts, minus refunds, compared with the cost a manager enters
+(`PUT /campaigns/{id}/cost`). Saved order totals are already after the discount, so the discount is taken off once.
+
+| Number   | Source                                                                       |
+| -------- | ---------------------------------------------------------------------------- |
+| Revenue  | Accounting's invoice total if the order has an invoice, else the order total |
+| Refunds  | Accounting's refund records                                                  |
+| Discount | the saved order                                                              |
+| Cost     | entered by a Marketing manager                                               |
+
+`invoicedOrders` says how many orders use Accounting's total. Limits: product purchase prices are not in the shop, so
+ROI compares revenue with cost and is not profit. Amounts include VAT and shipping.
 
 ## Data and integrations
 
@@ -141,6 +154,7 @@ campaigns"). Its own tables are `newsletter_subscriber`, `marketing_outbox_email
 | `discount_code`                           | writes codes, each with its own promotion (`automatic = false`); reads (validate)   |
 | `order_discount`                          | reads only: counts a code's applied, non-reversed uses on non-cancelled orders      |
 | `order_discount_allocation`               | reads only: per-line discount breakdown                                             |
+| `invoice`, `payment`, `refund`            | reads only: invoice totals and refunds of credited orders, for the ROI              |
 | `product`, `category`                     | reads ids only                                                                      |
 | `newsletter_subscriber`                   | owns: one row per email; `customerId` set when a signed-in customer subscribes      |
 | `marketing_outbox_email`                  | owns: stored confirmation and campaign emails, plain text and HTML                  |
@@ -157,6 +171,7 @@ Additive schema changes in the remaining migration review:
 - 20261220130830_marketing_consent_email_templates
 - 20261220150733_marketing_public_rate_limit
 - 20261220151457_marketing_event_receipts
+- 20261224203819_marketing_campaign_cost (nullable `costMinor` on `marketing_campaign`)
 
 Newsletter emails are stored in `marketing_outbox_email`; their links start with `BETTER_AUTH_URL` (the
 shop's public address). A manager reads them with `GET /newsletter/outbox`. Legacy messages retain plain text and
@@ -217,6 +232,7 @@ in the disposable database. Browser tests requiring a database remain opt-in in 
 - External coordination: MAR-8/20/33/35/52 still need the Storefront event delivery and cross-team handoff or real service runs.
   The deployment scheduler must be connected by the deployment owner. MAR-32's MVP tag and MAR-36's database CI require repository coordination.
 - MAR-31: `GET /kpis` and the overview page `/marketing`.
-- Remaining backlog in Linear includes ROI and Accounting refunds (MAR-39/43), CRM/audience/saved segments (MAR-42/46),
+- MAR-39: ROI per campaign with the entered cost, Accounting's invoices and refunds.
+- Remaining backlog in Linear includes the ROI screen (MAR-43), CRM/audience/saved segments (MAR-42/46),
   audit log (MAR-44), experiment winner threshold (MAR-45), report export/charts (MAR-47), polish, documentation, reconciliation and final presentation (MAR-48/49/50/51/52/53).
   These were not implemented in the verified GitLab main.

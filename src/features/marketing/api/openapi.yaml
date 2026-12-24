@@ -858,9 +858,64 @@ paths:
       summary: Results per campaign (back office)
       security: [{ ShopSession: [] }, { LocalSession: [] }]
       responses:
-        "200": { description: Reports, newest campaign first }
+        "200":
+          description: Reports, newest campaign first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CampaignReport" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+
+  /campaigns/{id}/cost:
+    parameters:
+      - {
+          name: id,
+          in: path,
+          required: true,
+          schema: { type: string, minLength: 1, maxLength: 64 },
+        }
+    put:
+      operationId: setCampaignCost
+      summary: Enter what a campaign cost, for its ROI (MAR-39)
+      description: Allowed in every campaign status. null removes the cost. Needs promotions:write.
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cost]
+              additionalProperties: false
+              properties:
+                cost:
+                  type: [number, "null"]
+                  minimum: 0
+                  maximum: 1000000
+                  multipleOf: 0.01
+                  example: 49.9
+                  description: EUR
+      responses:
+        "200":
+          description: The campaign's report with the new cost
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/CampaignReport" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
 
   /kpis:
     get:
@@ -1195,6 +1250,61 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    CampaignReport:
+      type: object
+      required:
+        [
+          campaignId,
+          name,
+          status,
+          sentAt,
+          emailsSent,
+          opens,
+          clicks,
+          uniqueClicks,
+          orders,
+          revenue,
+          discountGiven,
+          refunds,
+          netRevenue,
+          cost,
+          roiPercent,
+          invoicedOrders,
+          currency,
+        ]
+      properties:
+        campaignId: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [draft, scheduled, sent] }
+        sentAt: { type: [string, "null"], format: date-time }
+        emailsSent: { type: integer }
+        opens: { type: integer }
+        clicks: { type: integer }
+        uniqueClicks: { type: integer }
+        orders:
+          type: integer
+          description: Orders credited to the campaign, without cancelled ones.
+        revenue:
+          type: number
+          description: What customers paid for these orders, after the discount. Accounting's invoice total where there is an invoice, otherwise the order total.
+        discountGiven: { type: number }
+        refunds:
+          type: number
+          description: Refunds Accounting recorded for these orders.
+        netRevenue:
+          type: number
+          description: Order value before the discount, minus discountGiven, minus refunds. The same as revenue minus refunds.
+        cost:
+          type: [number, "null"]
+          description: The entered campaign cost. null when none was entered.
+        roiPercent:
+          type: [number, "null"]
+          example: 200
+          description: (netRevenue - cost) / cost x 100, 1 decimal place. null without a cost or with cost 0. Purchase prices are not known, so this is not profit.
+        invoicedOrders:
+          type: integer
+          description: How many of the orders use Accounting's invoice total.
+        currency: { type: string, const: EUR }
     Kpis:
       type: object
       required:

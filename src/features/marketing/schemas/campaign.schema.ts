@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { money } from "../utils/money";
 
 const text = (max: number) =>
   z
@@ -16,6 +17,21 @@ export const campaignScheduleSchema = z
     scheduledAt: z.iso
       .datetime({ offset: true, error: "Enter a date and time." })
       .refine((v) => new Date(v) > new Date(), "Choose a future time."),
+  })
+  .strict();
+
+/** Body of PUT /campaigns/{id}/cost, in EUR. null removes the cost. */
+export const campaignCostSchema = z
+  .object({
+    cost: z
+      .number({ error: "Enter an amount." })
+      .min(0, "Enter 0 or more.")
+      .max(1_000_000, "Enter at most 1000000.")
+      .refine(
+        (value) => money(value).decimalPlaces() <= 2,
+        "Use at most 2 decimal places, for example 5.99.",
+      )
+      .nullable(),
   })
   .strict();
 
