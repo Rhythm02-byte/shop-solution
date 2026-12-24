@@ -14,6 +14,8 @@ import { cn } from "@/shared/utils/cn";
 import { CampaignCostForm } from "./campaign-cost-form";
 import { loginUrl, type ApiFailure } from "./campaign-client";
 import { CampaignStatusBadge, formatDateTime } from "./campaign-format";
+import { ReportChart } from "./report-chart";
+import { responseRows } from "./report-chart-data";
 import { fetchCampaignReport, type CampaignReport } from "./report-client";
 import { accountingLabel, formatMoney, formatRoi } from "./report-format";
 import { reportTexts as texts } from "./report-texts";
@@ -149,6 +151,14 @@ export function ReportDetailScreen() {
           <p className="text-sm">
             {texts.intro} {texts.uniqueClicksNote}
           </p>
+          {report.emailsSent > 0 ? (
+            <ReportChart
+              note={texts.chart.responseNote}
+              rows={responseRows(report)}
+              series={[texts.chart.response]}
+              title={texts.chart.response}
+            />
+          ) : null}
           <h2 className="text-lg font-semibold">{texts.roiHeading}</h2>
           <dl className="grid grid-cols-2 gap-[var(--space-3)] md:grid-cols-4">
             <Stat

@@ -70,6 +70,7 @@ export {
   listOutboxHandler,
   openOutboxEmailHandler,
 } from "./actions/read-outbox";
+export { exportCampaignReportsHandler } from "./actions/export-campaign-reports";
 export { getCampaignReportHandler } from "./actions/get-campaign-report";
 export { DocsLayout } from "../components/docs/docs-layout";
 export { DocsContent } from "../components/docs/docs-content";

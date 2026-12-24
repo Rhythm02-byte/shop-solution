@@ -21,6 +21,8 @@ import { MessageBox } from "../discounts/message-box";
 import { cn } from "@/shared/utils/cn";
 import { loginUrl } from "./campaign-client";
 import { CampaignStatusBadge, formatDateTime } from "./campaign-format";
+import { ReportChart } from "./report-chart";
+import { CHART_LIMIT, revenueRows } from "./report-chart-data";
 import { fetchCampaignReports, type CampaignReport } from "./report-client";
 import { accountingUse, formatMoney, formatRoi } from "./report-format";
 import { reportTexts as texts } from "./report-texts";
@@ -70,6 +72,7 @@ export function ReportListScreen() {
     setReloadKey((key) => key + 1);
   }
 
+  const chartRows = state.status === "ready" ? revenueRows(state.reports) : [];
   const message =
     state.status === "forbidden"
       ? { kind: "error" as const, text: texts.forbidden }
@@ -84,7 +87,21 @@ export function ReportListScreen() {
         "mx-auto flex w-full max-w-[1200px] flex-col gap-[var(--space-3)] p-[var(--space-4)]",
       )}
     >
-      <h1 className={pageHeading}>{texts.heading}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
+        <h1 className={pageHeading}>{texts.heading}</h1>
+        {state.status === "ready" && state.reports.length > 0 ? (
+          <a
+            className={cn(
+              secondaryButton,
+              "inline-flex items-center no-underline",
+            )}
+            download
+            href="/api/v1/marketing/campaigns/reports/export"
+          >
+            Export CSV
+          </a>
+        ) : null}
+      </div>
       {state.status === "forbidden" ? null : <p>{texts.intro}</p>}
 
       <MessageBox message={message}>
@@ -100,6 +117,15 @@ export function ReportListScreen() {
         <p>{texts.empty}</p>
       ) : null}
 
+      {chartRows.length > 0 ? (
+        <ReportChart
+          note={texts.chart.revenueNote(CHART_LIMIT)}
+          rows={chartRows}
+          series={[texts.stat.netRevenue, texts.stat.cost]}
+          title={texts.chart.revenue}
+        />
+      ) : null}
+
       {state.status === "ready" && state.reports.length > 0 ? (
         <Table className="text-[length:var(--font-size-body)]">
           <TableHeader>
@@ -107,7 +133,7 @@ export function ReportListScreen() {
               {texts.columns.map((title, index) => (
                 <TableHead
                   className={cn(
-                    "px-[var(--space-2)] font-semibold text-[var(--color-text)]",
+                    "px-[var(--space-2)] font-semibold whitespace-normal text-[var(--color-text)]",
                     index >= 3 && "text-right",
                   )}
                   key={title}
@@ -137,7 +163,7 @@ export function ReportListScreen() {
                 <TableCell className="px-[var(--space-2)]">
                   <CampaignStatusBadge status={report.status} />
                 </TableCell>
-                <TableCell className="px-[var(--space-2)]">
+                <TableCell className="px-[var(--space-2)] whitespace-normal">
                   {formatDateTime(report.sentAt, texts.notSent)}
                 </TableCell>
                 <TableCell className="px-[var(--space-2)] text-right tabular-nums">
@@ -158,7 +184,7 @@ export function ReportListScreen() {
                 <TableCell className="px-[var(--space-2)] text-right tabular-nums">
                   {formatRoi(report.roiPercent)}
                 </TableCell>
-                <TableCell className="px-[var(--space-2)] text-right">
+                <TableCell className="px-[var(--space-2)] text-right whitespace-normal">
                   {accountingUse(report)}
                 </TableCell>
               </TableRow>

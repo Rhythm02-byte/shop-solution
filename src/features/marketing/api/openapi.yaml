@@ -872,6 +872,21 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
 
+  /campaigns/reports/export:
+    get:
+      operationId: exportCampaignReports
+      summary: All campaign reports as a CSV file (MAR-47)
+      description: One row per campaign. The columns have the field names of CampaignReport. A missing cost or ROI is empty.
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200":
+          description: campaign-reports.csv
+          content:
+            text/csv: { schema: { type: string } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
   /campaigns/{id}/cost:
     parameters:
       - {

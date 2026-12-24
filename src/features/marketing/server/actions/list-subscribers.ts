@@ -5,6 +5,7 @@ import {
   subscriberFilterSchema,
   type SubscriberFilter,
 } from "../../schemas/subscriber.schema";
+import { csvResponse } from "../../utils/csv";
 import { invalidInput, ok } from "../../utils/http";
 import { subscribersToCsv } from "../../utils/subscriber-csv";
 import { asManager } from "./api-handlers";
@@ -69,17 +70,11 @@ export function exportSubscribersHandler(request: Request) {
   return asManager(request, "promotions:read", async () => {
     const input = filterOf(request);
     if (!input.success) return invalidInput(input.error);
-    return new Response(
+    return csvResponse(
       subscribersToCsv(
         await listSubscribers({ status: input.data.status, q: input.data.q }),
       ),
-      {
-        headers: {
-          "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": 'attachment; filename="subscribers.csv"',
-          "Cache-Control": "no-store",
-        },
-      },
+      "subscribers.csv",
     );
   });
 }

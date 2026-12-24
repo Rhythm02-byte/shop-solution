@@ -534,6 +534,11 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
             headers={["Method", "Path", "What it does"]}
             rows={[
               ["GET", `${api}/campaigns/reports`, "All campaign reports."],
+              [
+                "GET",
+                `${api}/campaigns/reports/export`,
+                "All campaign reports as CSV.",
+              ],
               ["GET", `${api}/campaigns/{id}/report`, "One campaign report."],
               ["PUT", `${api}/campaigns/{id}/cost`, "Enter the campaign cost."],
             ]}

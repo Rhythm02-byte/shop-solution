@@ -12,6 +12,7 @@ Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/mark
 - `revenue` in reports is Accounting's invoice total once an order has an invoice. Accounting only issues an invoice that
   equals the order total, so the number does not change.
 - The report screens show the ROI, the cost field and whether Accounting's invoices were used (MAR-43).
+- New: `GET /campaigns/reports/export` (CSV), and charts on the report screens (MAR-47).
 - Additive migration `marketing_campaign_cost`: nullable `marketing_campaign.costMinor`.
 
 ## 0.14.0 (20 Dec 2026): remaining migration and review

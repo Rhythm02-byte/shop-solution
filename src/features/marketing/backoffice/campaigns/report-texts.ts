@@ -44,6 +44,13 @@ export const reportTexts = {
   roiNote:
     "Net revenue is revenue minus refunds. Revenue is what customers paid, so discounts are already taken off. ROI compares net revenue with the campaign cost. It is not profit, because the shop does not store purchase prices.",
   noCost: "Not entered",
+  chart: {
+    revenue: "Net revenue and cost per campaign",
+    revenueNote: (limit: number) =>
+      `Sent campaigns, newest first, at most ${limit}. The table lists all campaigns.`,
+    response: "Response to the email",
+    responseNote: "Recipients who opened the email and who clicked its link.",
+  },
   cost: {
     label: "Campaign cost (EUR)",
     hint: "What you spent on this campaign, for example 49.90. Leave it empty to remove the cost.",
