@@ -125,6 +125,10 @@ The breakdown endpoint is documented above for Marketplace and Accounting. Marke
 A page inside this app does not need HTTP: check the permission, then call `getKpis()` from
 `@/features/marketing/server`. Field meanings: `/docs/marketing/kpis`.
 
+Status on 2026-12-24 (MAR-35): **blocked, nothing reads these numbers yet.** Marketing's side is ready, but the shared app
+has no page to show them: Admin & Identity has only `/admin/users`, and Analytics & Reporting is still a scaffold.
+Unblocked when one of the two teams adds a dashboard and calls `getKpis()`.
+
 ### Return on investment (ROI)
 
 Per campaign: order value before the discount, minus discounts, minus refunds, compared with the cost a manager enters
@@ -139,6 +143,14 @@ Per campaign: order value before the discount, minus discounts, minus refunds, c
 
 `invoicedOrders` says how many orders use Accounting's total. Limits: product purchase prices are not in the shop, so
 ROI compares revenue with cost and is not profit. Amounts include VAT and shipping.
+
+**Accounting: proposed data source (MAR-35), not agreed yet.** Marketing proposes the table above: Accounting's figures
+come first, and the saved order total is used only until an invoice exists. Marketing reads `invoice`, `refund` and
+`payment` and never writes them. Accounting still has to confirm that:
+
+- the invoice's gross total and the refund records are the right figures to use;
+- orders with only failed payments should not count as revenue;
+- Marketing may read these tables directly, or should call a function from `@/features/accounting/server` instead.
 
 ## Data and integrations
 
@@ -241,6 +253,7 @@ in the disposable database. Browser tests requiring a database remain opt-in in 
 - MAR-43: ROI, cost field and an Accounting-data label on `/marketing/reports`.
 - MAR-47: CSV export of the reports and charts on the report screens.
 - MAR-51: report numbers reconciled with raw orders (`report-reconciliation.db.test.ts`); orders with a rejected payment no longer count.
+- MAR-35: KPI hand-off documented with its blocker; the ROI data source is proposed to Accounting and waits for their answer.
 - Remaining backlog in Linear includes CRM/audience/saved segments (MAR-42/46),
   audit log (MAR-44), experiment winner threshold (MAR-45), polish, documentation, and final presentation (MAR-48/49/50/52/53).
   These were not implemented in the verified GitLab main.
