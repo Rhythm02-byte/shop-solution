@@ -22,7 +22,7 @@ import { cn } from "@/shared/utils/cn";
 import { loginUrl } from "./campaign-client";
 import { CampaignStatusBadge, formatDateTime } from "./campaign-format";
 import { fetchCampaignReports, type CampaignReport } from "./report-client";
-import { formatMoney } from "./report-format";
+import { accountingUse, formatMoney, formatRoi } from "./report-format";
 import { reportTexts as texts } from "./report-texts";
 import { useRefetchOnVisible } from "./use-refetch-on-visible";
 
@@ -154,6 +154,12 @@ export function ReportListScreen() {
                 </TableCell>
                 <TableCell className="px-[var(--space-2)] text-right tabular-nums">
                   {formatMoney(report.revenue, report.currency)}
+                </TableCell>
+                <TableCell className="px-[var(--space-2)] text-right tabular-nums">
+                  {formatRoi(report.roiPercent)}
+                </TableCell>
+                <TableCell className="px-[var(--space-2)] text-right">
+                  {accountingUse(report)}
                 </TableCell>
               </TableRow>
             ))}

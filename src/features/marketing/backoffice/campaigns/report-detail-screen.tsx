@@ -11,10 +11,11 @@ import {
 } from "../shared/token-classes";
 import { MessageBox } from "../discounts/message-box";
 import { cn } from "@/shared/utils/cn";
+import { CampaignCostForm } from "./campaign-cost-form";
 import { loginUrl, type ApiFailure } from "./campaign-client";
 import { CampaignStatusBadge, formatDateTime } from "./campaign-format";
 import { fetchCampaignReport, type CampaignReport } from "./report-client";
-import { formatMoney } from "./report-format";
+import { accountingLabel, formatMoney, formatRoi } from "./report-format";
 import { reportTexts as texts } from "./report-texts";
 import { useRefetchOnVisible } from "./use-refetch-on-visible";
 
@@ -148,6 +149,36 @@ export function ReportDetailScreen() {
           <p className="text-sm">
             {texts.intro} {texts.uniqueClicksNote}
           </p>
+          <h2 className="text-lg font-semibold">{texts.roiHeading}</h2>
+          <dl className="grid grid-cols-2 gap-[var(--space-3)] md:grid-cols-4">
+            <Stat
+              label={texts.stat.refunds}
+              value={formatMoney(report.refunds, report.currency)}
+            />
+            <Stat
+              label={texts.stat.netRevenue}
+              value={formatMoney(report.netRevenue, report.currency)}
+            />
+            <Stat
+              label={texts.stat.cost}
+              value={
+                report.cost === null
+                  ? texts.noCost
+                  : formatMoney(report.cost, report.currency)
+              }
+            />
+            <Stat label={texts.stat.roi} value={formatRoi(report.roiPercent)} />
+          </dl>
+          <p className="border-l-4 border-[var(--color-primary)] bg-[var(--color-surface)] p-[var(--space-3)]">
+            {accountingLabel(report)}
+          </p>
+          <CampaignCostForm
+            key={report.campaignId}
+            onFailure={handleFailure}
+            onSaved={(saved) => setState({ status: "ready", report: saved })}
+            report={report}
+          />
+          <p className="text-sm">{texts.roiNote}</p>
         </>
       ) : null}
     </section>

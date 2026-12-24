@@ -233,6 +233,7 @@ in the disposable database. Browser tests requiring a database remain opt-in in 
   The deployment scheduler must be connected by the deployment owner. MAR-32's MVP tag and MAR-36's database CI require repository coordination.
 - MAR-31: `GET /kpis` and the overview page `/marketing`.
 - MAR-39: ROI per campaign with the entered cost, Accounting's invoices and refunds.
-- Remaining backlog in Linear includes the ROI screen (MAR-43), CRM/audience/saved segments (MAR-42/46),
+- MAR-43: ROI, cost field and an Accounting-data label on `/marketing/reports`.
+- Remaining backlog in Linear includes CRM/audience/saved segments (MAR-42/46),
   audit log (MAR-44), experiment winner threshold (MAR-45), report export/charts (MAR-47), polish, documentation, reconciliation and final presentation (MAR-48/49/50/51/52/53).
   These were not implemented in the verified GitLab main.

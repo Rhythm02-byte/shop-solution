@@ -17,6 +17,11 @@ export const campaignReportSchema = z.object({
   orders: z.number().int(),
   revenue: z.number(),
   discountGiven: z.number(),
+  refunds: z.number(),
+  netRevenue: z.number(),
+  cost: z.number().nullable(),
+  roiPercent: z.number().nullable(),
+  invoicedOrders: z.number().int(),
   currency: z.literal("EUR"),
 });
 
@@ -30,5 +35,14 @@ export function fetchCampaignReport(campaignId: string) {
   return campaignApi(
     `/campaigns/${encodeURIComponent(campaignId)}/report`,
     campaignReportSchema,
+  );
+}
+
+/** MAR-43: null removes the cost. Answers with the campaign's new report. */
+export function saveCampaignCost(campaignId: string, cost: number | null) {
+  return campaignApi(
+    `/campaigns/${encodeURIComponent(campaignId)}/cost`,
+    campaignReportSchema,
+    { method: "PUT", body: JSON.stringify({ cost }) },
   );
 }

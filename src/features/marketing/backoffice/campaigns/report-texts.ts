@@ -25,6 +25,8 @@ export const reportTexts = {
     "Clicks",
     "Orders",
     "Revenue",
+    "ROI",
+    "Accounting data",
   ],
   stat: {
     emailsSent: "Emails sent",
@@ -33,5 +35,21 @@ export const reportTexts = {
     orders: "Orders",
     revenue: "Revenue",
     discountGiven: "Discount given",
+    refunds: "Refunds",
+    netRevenue: "Net revenue",
+    cost: "Campaign cost",
+    roi: "ROI",
+  },
+  roiHeading: "Return on investment",
+  roiNote:
+    "Net revenue is revenue minus refunds. Revenue is what customers paid, so discounts are already taken off. ROI compares net revenue with the campaign cost. It is not profit, because the shop does not store purchase prices.",
+  noCost: "Not entered",
+  cost: {
+    label: "Campaign cost (EUR)",
+    hint: "What you spent on this campaign, for example 49.90. Leave it empty to remove the cost.",
+    invalid:
+      "Enter an amount with at most 2 decimal places, for example 49.90.",
+    forbidden: "You do not have permission to change the cost.",
+    saved: "Cost saved.",
   },
 } as const;
