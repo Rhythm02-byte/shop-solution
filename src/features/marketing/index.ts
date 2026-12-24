@@ -1,5 +1,6 @@
 // Client-safe public API.
 export { OfficeShell } from "./backoffice/office-shell";
+export { OverviewScreen } from "./backoffice/overview/overview-screen";
 export { CodeListScreen } from "./backoffice/discounts/code-list-screen";
 export {
   NewCodeScreen,

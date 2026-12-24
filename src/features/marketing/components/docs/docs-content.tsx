@@ -536,6 +536,40 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
           />
         </div>
       );
+    case "kpis":
+      return (
+        <div className="space-y-10">
+          <Endpoint method="GET" path={`${api}/kpis`} />
+          <p className="leading-7 text-muted-foreground">
+            Marketing&apos;s key numbers for a dashboard, calculated on each
+            request. Needs a shop login with promotions:read. Code inside this
+            app can call getKpis() from @/features/marketing/server after its
+            own permission check.
+          </p>
+          <Table
+            headers={["Field", "Meaning"]}
+            rows={[
+              [
+                "activeCodes",
+                "Codes a customer can use now: switched on, inside their dates and not used up.",
+              ],
+              [
+                "redemptionsLast7Days",
+                "Orders placed with a discount code in the last 7 days.",
+              ],
+              ["confirmedSubscribers", "People who confirmed the newsletter."],
+              [
+                "campaignRevenueLast30Days",
+                "What customers paid for orders credited to a campaign, placed in the last 30 days, in EUR. Refunds are not deducted.",
+              ],
+              ["generatedAt", "When the numbers were calculated (UTC)."],
+            ]}
+          />
+          <p className="leading-7 text-muted-foreground">
+            Cancelled orders and reversed discounts are left out.
+          </p>
+        </div>
+      );
     case "discount-codes":
       return (
         <div className="space-y-10">

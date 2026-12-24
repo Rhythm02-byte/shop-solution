@@ -61,6 +61,7 @@ export { draftCampaignEmailHandler } from "./actions/draft-campaign-email";
 export { campaignClickHandler } from "./actions/record-campaign-click";
 export { receiveOrderEventHandler } from "./actions/receive-order-event";
 export { listCampaignReportsHandler } from "./actions/list-campaign-reports";
+export { getKpis, getKpisHandler } from "./actions/get-kpis";
 export { getSessionHandler } from "./actions/get-session";
 export { countRecipientsHandler } from "./actions/count-campaign-recipients";
 export {

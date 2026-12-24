@@ -7,6 +7,7 @@ import {
   BarChart3,
   FlaskConical,
   Inbox,
+  LayoutDashboard,
   Mail,
   Ticket,
   Users,
@@ -14,6 +15,7 @@ import {
 import "./tokens.css";
 
 const NAVIGATION = [
+  { label: "Overview", href: "/marketing", icon: LayoutDashboard },
   { label: "Discount codes", href: "/marketing/codes", icon: Ticket },
   { label: "Promotions", href: "/marketing/promotions", icon: BadgePercent },
   { label: "Subscribers", href: "/marketing/subscribers", icon: Users },
@@ -53,7 +55,10 @@ export function OfficeShell({ children }: { children: React.ReactNode }) {
           className="flex gap-1 overflow-x-auto p-3 md:flex-col md:py-5"
         >
           {NAVIGATION.map(({ label, href, icon: Icon }) => {
-            const active = pathname === href || pathname.startsWith(`${href}/`);
+            // Every page is below /marketing, so the overview matches only itself.
+            const active =
+              pathname === href ||
+              (href !== "/marketing" && pathname.startsWith(`${href}/`));
             return (
               <Link
                 key={href}

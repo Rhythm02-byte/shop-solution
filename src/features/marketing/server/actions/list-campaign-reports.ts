@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/server/db";
+import { countedOrders } from "../../utils/counted-orders";
 import { ok } from "../../utils/http";
 import { fromMinor, toJson } from "../../utils/money";
 import { asManager } from "./api-handlers";
@@ -36,8 +37,7 @@ export async function listCampaignReports(id?: string) {
   const orders = await db.order.findMany({
     where: {
       id: { in: attributions.map((a) => a.orderId) },
-      status: { not: "CANCELLED" },
-      currency: "EUR",
+      ...countedOrders,
     },
     select: { id: true, grandTotalMinor: true, discountTotalMinor: true },
   });

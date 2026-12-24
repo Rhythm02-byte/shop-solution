@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Marketing module API (shop-solution)
-  version: 0.14.0
+  version: 0.18.0
   description: |
     What Marketing provides to other modules in shop-solution. Source of truth: change this file
     first, then the Zod schemas in src/features/marketing/schemas and the handlers.
@@ -862,6 +862,28 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
 
+  /kpis:
+    get:
+      operationId: getKpis
+      summary: Marketing's key numbers for a dashboard (MAR-31)
+      description: |
+        For Admin's dashboard and Marketing's own overview page. Calculated on each request.
+        Cancelled orders and reversed discounts are left out. Needs promotions:read.
+      security: [{ ShopSession: [] }, { LocalSession: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Kpis" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
   /me:
     get:
       operationId: getSession
@@ -1173,6 +1195,31 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
+    Kpis:
+      type: object
+      required:
+        [
+          activeCodes,
+          redemptionsLast7Days,
+          confirmedSubscribers,
+          campaignRevenueLast30Days,
+          currency,
+          generatedAt,
+        ]
+      properties:
+        activeCodes:
+          type: integer
+          description: Codes a customer can use now (switched on, inside their dates, not used up).
+        redemptionsLast7Days:
+          type: integer
+          description: Orders with a discount code, applied in the last 7 days.
+        confirmedSubscribers: { type: integer }
+        campaignRevenueLast30Days:
+          type: number
+          example: 1249.5
+          description: Paid totals of orders credited to a campaign and placed in the last 30 days. Refunds are not deducted.
+        currency: { type: string, const: EUR }
+        generatedAt: { type: string, format: date-time }
     CartItem:
       type: object
       required: [productId, unitPrice, quantity]

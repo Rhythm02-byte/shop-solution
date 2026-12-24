@@ -75,6 +75,13 @@ export const docPages: DocPage[] = [
     method: "API",
     path: "/api/v1/marketing/campaigns/reports",
   },
+  {
+    slug: "kpis",
+    title: "Key numbers (KPIs)",
+    group: "API reference",
+    method: "GET",
+    path: "/api/v1/marketing/kpis",
+  },
   { slug: "rules", title: "Discount rules", group: "Concepts" },
   { slug: "money", title: "Money and IDs", group: "Concepts" },
   { slug: "checkout", title: "Checkout hand-over", group: "Integration" },

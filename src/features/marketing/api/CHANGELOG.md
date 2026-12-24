@@ -2,6 +2,13 @@
 
 Contract: [openapi.yaml](openapi.yaml) (OpenAPI 3.1), served under `/api/v1/marketing`.
 
+## 0.18.0 (24 Dec 2026): key numbers
+
+0.15.0 to 0.17.0 are used by PR #110, which is still in review. Additions only.
+
+- New: `GET /kpis` with active codes, redemptions (7 days), confirmed subscribers and campaign revenue (30 days).
+  Needs `promotions:read`. Shown on the new overview page `/marketing` (MAR-31).
+
 ## 0.14.0 (20 Dec 2026): remaining migration and review
 
 - PATCH /discounts/codes/{id} and the code edit screen validate changes against the existing code; optional limits, end date, campaign and scope can be cleared.
