@@ -3,7 +3,7 @@
 export const reportTexts = {
   heading: "Reports",
   intro:
-    "Results per campaign. Orders, revenue and discounts count only orders credited to the campaign; cancelled orders are left out.",
+    "Results per campaign. Orders, revenue and discounts count only orders credited to the campaign; cancelled orders and orders with a rejected payment are left out.",
   loading: "Loading reports …",
   loadingOne: "Loading report …",
   empty:

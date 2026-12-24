@@ -188,6 +188,11 @@ deleted.
   `MARKETING_MANAGER_EMAILS=manager@shop.test`, `MARKETING_RESET_ENABLED=true` and a disposable database):
   `BASE_URL=http://localhost:3000 DATABASE_URL=<same db> MARKETING_RESET_TOKEN=<token> node src/features/marketing/tests/system/steps-j-k.mjs`.
   It adds stand-in catalog rows (M1, M2) to the disposable test database.
+- Data checks: `MARKETING_TEST_DATABASE_URL=<disposable local db> pnpm test src/features/marketing/tests/report-reconciliation.db.test.ts`
+  seeds orders for every special case (cancelled, refunded, rejected payment, not invoiced, other currency, older than
+  30 days) and compares reports, ROI and key numbers with separately written SQL. The rows are removed afterwards.
+- Reports in the browser: the same variable plus `MARKETING_E2E=1`, then
+  `pnpm test:e2e tests/e2e/marketing-reports.spec.ts`.
 - UI test: `MARKETING_E2E=1 pnpm test:e2e tests/e2e/marketing-promotions.spec.ts` with the same app settings. Skipped in
   CI, which has no database.
 - Back-office journeys: `MARKETING_E2E=1 pnpm test:e2e tests/e2e/marketing-backoffice.spec.ts` against a disposable
@@ -235,6 +240,7 @@ in the disposable database. Browser tests requiring a database remain opt-in in 
 - MAR-39: ROI per campaign with the entered cost, Accounting's invoices and refunds.
 - MAR-43: ROI, cost field and an Accounting-data label on `/marketing/reports`.
 - MAR-47: CSV export of the reports and charts on the report screens.
+- MAR-51: report numbers reconciled with raw orders (`report-reconciliation.db.test.ts`); orders with a rejected payment no longer count.
 - Remaining backlog in Linear includes CRM/audience/saved segments (MAR-42/46),
-  audit log (MAR-44), experiment winner threshold (MAR-45), polish, documentation, reconciliation and final presentation (MAR-48/49/50/51/52/53).
+  audit log (MAR-44), experiment winner threshold (MAR-45), polish, documentation, and final presentation (MAR-48/49/50/52/53).
   These were not implemented in the verified GitLab main.

@@ -137,7 +137,8 @@ export function OverviewScreen() {
           </ul>
           <p className="text-sm">
             Campaign revenue counts orders credited to a campaign; cancelled
-            orders are left out. As of {formatDateTime(state.kpis.generatedAt)}.
+            orders and orders with a rejected payment are left out. As of{" "}
+            {formatDateTime(state.kpis.generatedAt)}.
           </p>
         </>
       ) : null}

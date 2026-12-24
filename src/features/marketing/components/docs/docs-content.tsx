@@ -526,9 +526,10 @@ const result = await validateDiscount(${JSON.stringify(validateRequest)});`,
         <div className="space-y-10">
           <p className="leading-7 text-muted-foreground">
             Emails, clicks, orders, revenue, discount and ROI per campaign.
-            Cancelled orders are left out. ROI is net revenue (what customers
-            paid minus refunds) compared with the campaign cost. Purchase prices
-            are not known, so it is not profit.
+            Cancelled orders and orders with a rejected payment are left out.
+            ROI is net revenue (what customers paid minus refunds) compared with
+            the campaign cost. Purchase prices are not known, so it is not
+            profit.
           </p>
           <Table
             headers={["Method", "Path", "What it does"]}

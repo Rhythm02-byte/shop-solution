@@ -1298,7 +1298,7 @@ components:
         uniqueClicks: { type: integer }
         orders:
           type: integer
-          description: Orders credited to the campaign, without cancelled ones.
+          description: Orders credited to the campaign, without cancelled ones and without orders whose payment Accounting rejected.
         revenue:
           type: number
           description: What customers paid for these orders, after the discount. Accounting's invoice total where there is an invoice, otherwise the order total.
@@ -1342,7 +1342,7 @@ components:
         campaignRevenueLast30Days:
           type: number
           example: 1249.5
-          description: Paid totals of orders credited to a campaign and placed in the last 30 days. Refunds are not deducted.
+          description: Paid totals of orders credited to a campaign and placed in the last 30 days, without orders whose payment was rejected. Refunds are not deducted.
         currency: { type: string, const: EUR }
         generatedAt: { type: string, format: date-time }
     CartItem:
